@@ -30,7 +30,7 @@ About 80% of brands are handled by one person, and many processes run 7 days a w
 | Validator | 12 rules: 6 hard (coverage, availability, max consecutive days, weekly off, cover load, cover on a day off), 5 soft (preference, Sunday fairness, backup overuse, borrowed cover, idle day), 1 info (comp-off earned) |
 | Five views | Company grid, pod, brand and process coverage heatmaps, employee calendar with stats |
 | Manual edits | Click a cell, change the state or add a cover duty, see new and resolved issues before saving. Edits lock the cell so regeneration keeps them. Undo |
-| Change handling | "What if" applies a leave to a copy, lists what breaks, ranked fixes per gap, and an auto-fix limited to the affected week |
+| Change handling | "What if" applies a leave to a copy, lists what breaks, ranked fixes per gap, and an auto-fix limited to the affected week. Approved leave can be cancelled later, which puts the days back and repairs that week |
 | AI explanations | Plain-language explanation of any conflict or risk, built only from facts the engine computed. Works without an API key using a template |
 | Publish flow | Draft and published versions, publish blocked by errors unless accepted with a note, changes after publish flagged for republishing |
 | Audit trail | Every generate, edit, fix, leave approval and publish logged with errors before and after |
@@ -71,7 +71,7 @@ docker run -d --name roster-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=rost
 # DATABASE_URL and DIRECT_URL = postgresql://postgres:postgres@localhost:5434/roster
 ```
 
-Other scripts: `npm test`, `npm run test:coverage`, `npm run typecheck`, `npm run lint`.
+Other scripts: `npm test`, `npm run test:db` (see Tests), `npm run test:coverage`, `npm run typecheck`, `npm run lint`.
 
 ## Environment variables
 
@@ -114,7 +114,7 @@ src/
     suggestions.ts ranked, validated fixes for any issue
     repair.ts      applies safe fixes while they reduce errors
     impact.ts      what-if simulation for late changes
-    *.test.ts      31 tests
+    *.test.ts      32 engine tests
   lib/             db client, repository, seed, AI explanation
   app/             pages, server actions, API routes
   components/      UI
@@ -132,17 +132,22 @@ More detail on the algorithm: [docs/ENGINE.md](docs/ENGINE.md).
 1. **Readiness check.** Per process and week: `need = sum of minStaff on operating days`, `supply = available primary days - weekly offs that must land on an operating day`. A weekly off is free only if it can fall on a day the process is closed. A 7-day process has no closed day, so every weekly off of its only person is a guaranteed gap.
 2. **Base states.** Approved leave, comp-off, holidays and days when all of a person's processes are closed are fixed. Locked cells are kept.
 3. **Weekly offs.** Week by week, people with the fewest alternatives choose first. Each candidate day gets a penalty: +1000 if it leaves a process short with no backup, +40 if a backup can step in, +10 if not the preferred day, +2 for changing weekday, +1 per day earlier than the usual off day. Days that would break the max-consecutive rule are not allowed. If the chosen day needs a backup, the backup is rostered as cover.
-4. **Repair.** For each remaining hard violation, apply the best automatic fix (use a designated backup, move someone's off within the week, give a rest day) only if it strictly reduces errors, or keeps errors equal and reduces missing headcount. It always terminates and never makes things worse.
+4. **Repair.** For each remaining hard violation, apply the best automatic fix (use a designated backup, move someone's off within the week, add one extra rest day so an off can move later, give a rest day) only if it strictly reduces errors, or keeps errors equal and reduces missing headcount. It always terminates and never makes things worse.
 5. **Validate.** The validator decides what is valid, for generated and hand-edited rosters alike.
 
 ## Tests
 
 ```bash
-npm test              # 31 tests
+npm test              # 32 engine tests, no database needed
 npm run test:coverage
+
+# Server actions against a real Postgres. Wipes and reseeds that database, so never use production.
+TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5434/roster npm run test:db
 ```
 
-Engine coverage: 89% of lines, 100% of validator functions. The tests cover the three calendar patterns and date overrides; the readiness check (7-day single person reports 5 gap days, adding a backup removes the risk, Mon to Sat single person is fine, min-2 process understaffed, leave gaps); the generator (zero errors when feasible, backup rostered on every off day of a single-person brand, deterministic output, locked cells kept, leave respected, explicit errors when impossible with rest still given, preferences honoured, and on the demo data every error left is one the readiness check predicted); each hard rule on a crafted bad roster; and change handling (a leave on a single-person brand produces a gap whose top fix is the backup, auto-repair stays inside the affected week, and every suggestion agrees with the validator).
+Engine coverage: 89% of lines, 100% of validator functions. The tests cover the three calendar patterns and date overrides; the readiness check (7-day single person reports 5 gap days, adding a backup removes the risk, Mon to Sat single person is fine, min-2 process understaffed, leave gaps); the generator (zero errors when feasible, backup rostered on every off day of a single-person brand, deterministic output, locked cells kept, leave respected, explicit errors when impossible with rest still given, preferences honoured, and on the demo data every error left is one the readiness check predicted, including five months generated back to back with carry-in); each hard rule on a crafted bad roster; and change handling (a leave on a single-person brand produces a gap whose top fix is the backup, auto-repair stays inside the affected week, and every suggestion agrees with the validator).
+
+The database tests (7) run the real server actions: generate, stale-revision rejection for regenerate, edit and publish, stored cells matching what the engine validated, leave approval and cancellation, the publish gate, and readable validation messages.
 
 ## Assumptions
 
@@ -153,7 +158,7 @@ Things not specified, and the choice made:
 3. A week that crosses a month boundary belongs to the month containing the person's usual off weekday, so two months never both demand, or both skip, that week's off. If the previous month's roster exists, its working streak and offs are carried in. If not, people are assumed rested at the start of the month.
 4. Staff are counted as headcount. A working person counts once on every process they are primary on that day, which is how one person runs all processes of a single-person brand. Percentage allocation is not modelled.
 5. A backup counts toward coverage only on days the roster lists them as cover. One person covers at most one extra brand per day (a setting).
-6. Only approved leave is planned around. The tool never cancels or moves leave; it can only suggest a conversation.
+6. Only approved leave is planned around. The tool never cancels or moves leave on its own; it can only suggest a conversation. A manager can cancel approved leave if the person is coming in after all.
 7. Working a public holiday, or giving up a rest day to cover, earns a comp-off. The balance is shown per month.
 8. A person with no preference gets Sunday as their default off day when coverage allows.
 9. A date rule that sets a headcount on a normally closed day opens the process that day (e.g. a Sunday sale).

@@ -26,7 +26,7 @@ export type DayState =
 
 export type AssignmentRole = "PRIMARY" | "BACKUP";
 export type LeaveType = "PLANNED" | "SICK" | "COMP_OFF";
-export type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
 export type EntrySource = "GENERATED" | "MANUAL" | "REPAIR";
 
 export interface Pod {

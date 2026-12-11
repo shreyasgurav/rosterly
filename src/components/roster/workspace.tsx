@@ -249,7 +249,7 @@ export function RosterWorkspace({ input, roster, leaves }: { input: PlanningInpu
               <FlaskConical className="size-4" /> What if
               {pendingLeaves.length > 0 && <span className="rounded-full bg-indigo-600 px-1.5 text-[10px] text-white">{pendingLeaves.length}</span>}
             </Button>
-            <GenerateButton month={roster.month} label="Regenerate" variant="secondary" lockedCount={locked} />
+            <GenerateButton month={roster.month} label="Regenerate" variant="secondary" lockedCount={locked} revision={roster.revision} />
             <ExportMenu month={roster.month} />
             <Button variant="primary" onClick={() => setPublishOpen(true)}>
               <Send className="size-4" /> {roster.status === "PUBLISHED" ? "Republish" : "Publish"}

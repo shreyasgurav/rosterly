@@ -9,6 +9,7 @@ import {
   deleteHolidayAction,
   deleteLeaveAction,
   deletePodAction,
+  cancelLeaveAction,
   rejectLeaveAction,
   saveHolidayAction,
   savePodAction,
@@ -160,7 +161,7 @@ export function HolidaysTab({ holidays }: { holidays: { id: string; date: string
 
 // ---------------------------------------------------------------- leaves
 
-const STATUS_TONE = { PENDING: "amber", APPROVED: "green", REJECTED: "gray" } as const;
+const STATUS_TONE = { PENDING: "amber", APPROVED: "green", REJECTED: "gray", CANCELLED: "gray" } as const;
 
 export function LeavesTab({ month, leaves, people, hasRoster }: { month: string; leaves: LeaveRow[]; people: PersonOption[]; hasRoster: boolean }) {
   const [draft, setDraft] = useState<{ employeeId: string; startDate: string; endDate: string; type: LeaveType } | null>(null);
@@ -243,6 +244,19 @@ export function LeavesTab({ month, leaves, people, hasRoster }: { month: string;
                       <X className="size-3.5" /> Reject
                     </Button>
                   </div>
+                )}
+                {l.status === "APPROVED" && (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    loading={pending}
+                    onClick={() => {
+                      if (!window.confirm(`Cancel ${name(l.employeeId)}'s approved leave? Their days go back on the roster.`)) return;
+                      run(() => cancelLeaveAction(l.id), "Leave cancelled. Roster updated.");
+                    }}
+                  >
+                    <X className="size-3.5" /> Cancel leave
+                  </Button>
                 )}
                 {l.status !== "APPROVED" && l.status !== "PENDING" && (
                   <Button size="xs" variant="ghost" onClick={() => run(() => deleteLeaveAction(l.id), "Deleted")} aria-label="Delete">

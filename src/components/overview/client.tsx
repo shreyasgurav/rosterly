@@ -8,7 +8,7 @@ import type { Risk } from "@/engine/feasibility";
 import { useToast } from "../toast";
 import { Badge, Button, cn } from "../ui";
 
-export function GenerateButton({ month, label = "Generate roster", variant = "primary", lockedCount = 0 }: { month: string; label?: string; variant?: "primary" | "secondary"; lockedCount?: number }) {
+export function GenerateButton({ month, label = "Generate roster", variant = "primary", lockedCount = 0, revision }: { month: string; label?: string; variant?: "primary" | "secondary"; lockedCount?: number; revision?: number }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
@@ -18,8 +18,11 @@ export function GenerateButton({ month, label = "Generate roster", variant = "pr
       loading={pending}
       onClick={() =>
         start(async () => {
-          const r = await generateRosterAction(month);
-          if (!r.ok) return toast({ tone: "error", title: "Could not generate", body: r.error });
+          const r = await generateRosterAction(month, revision);
+          if (!r.ok) {
+            if (r.conflict) router.refresh();
+            return toast({ tone: "error", title: "Could not generate", body: r.error });
+          }
           toast({
             tone: r.data!.errors ? "info" : "success",
             title: `Roster generated: ${r.data!.coveragePct}% coverage`,

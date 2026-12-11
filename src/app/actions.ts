@@ -4,19 +4,23 @@ import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
+  baseState,
   buildContext,
   completeEntries,
   countErrors,
   dateRange,
   generateRoster,
   isValidMonth,
+  mondayOf,
   monthOf,
+  repair,
   toEntryMap,
   validate,
 } from "@/engine";
+import { diffEntries } from "@/engine/impact";
 import { applyChanges } from "@/engine/suggestions";
 import type { EntryChange, PlanningInput } from "@/engine/types";
-import { prisma, toDbDate } from "@/lib/db";
+import { fromDbDate, prisma, toDbDate } from "@/lib/db";
 import { entryRow, loadPlanningInput, loadRoster } from "@/lib/repo";
 import { seedDemo } from "@/lib/seed";
 
@@ -31,7 +35,7 @@ import { seedDemo } from "@/lib/seed";
 
 export type ActionResult<T = unknown> = { ok: true; data?: T } | { ok: false; error: string; conflict?: boolean };
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a valid date");
 const monthSchema = z.string().refine(isValidMonth, "Invalid month");
 const stateSchema = z.enum(["WORKING", "WEEKLY_OFF", "PUBLIC_HOLIDAY", "LEAVE", "COMP_OFF", "NON_OPERATING"]);
 const changeSchema = z.object({
@@ -56,22 +60,34 @@ function done<T>(data?: T): ActionResult<T> {
 
 // ---------------------------------------------------------------- roster
 
-export async function generateRosterAction(month: string): Promise<ActionResult<{ errors: number; coveragePct: number }>> {
+const CONFLICT_MESSAGE = "Someone else changed this roster. Reloaded the latest version.";
+
+export async function generateRosterAction(
+  month: string,
+  expectedRevision?: number,
+): Promise<ActionResult<{ errors: number; coveragePct: number }>> {
   try {
     monthSchema.parse(month);
     const input = await loadPlanningInput(month);
     const existing = await loadRoster(month);
+    if (existing && expectedRevision !== undefined && existing.revision !== expectedRevision) {
+      return { ok: false, conflict: true, error: CONFLICT_MESSAGE };
+    }
     const locked = existing?.entries.filter((e) => e.locked) ?? [];
     const result = generateRoster(input, { locked });
     const errors = countErrors(result.issues);
 
     await prisma.$transaction(
       async (tx) => {
+        if (existing) {
+          // Same optimistic lock as manual edits: regenerate only the version that was loaded.
+          const bumped = await tx.roster.updateMany({ where: { id: existing.id, revision: existing.revision }, data: { revision: { increment: 1 } } });
+          if (bumped.count === 0) throw new Error("CONFLICT");
+        }
         const roster = existing
           ? await tx.roster.update({
               where: { id: existing.id },
               data: {
-                revision: { increment: 1 },
                 generatedAt: new Date(),
                 hasUnpublishedChanges: existing.status === "PUBLISHED",
               },
@@ -94,6 +110,7 @@ export async function generateRosterAction(month: string): Promise<ActionResult<
     );
     return done({ errors, coveragePct: result.stats.coveragePct });
   } catch (e) {
+    if (e instanceof Error && e.message === "CONFLICT") return { ok: false, conflict: true, error: CONFLICT_MESSAGE };
     return fail(e);
   }
 }
@@ -130,7 +147,9 @@ async function writeChanges(
     if (bumped.count === 0) throw new Error("CONFLICT");
     if (extra) await extra(tx);
     for (const c of changes) {
-      const row = entryRow(roster.id, { ...c, covers: c.covers ?? next.get(`${c.employeeId}|${c.date}`)?.covers ?? [], source: "MANUAL" });
+      // Store exactly what the engine validated (e.g. covers are dropped on rest days).
+      const applied = next.get(`${c.employeeId}|${c.date}`);
+      const row = entryRow(roster.id, { ...c, state: applied?.state ?? c.state, covers: applied?.covers ?? [], source: "MANUAL" });
       await tx.rosterEntry.upsert({
         where: { rosterId_employeeId_date: { rosterId: roster.id, employeeId: c.employeeId, date: row.date } },
         create: row,
@@ -161,12 +180,12 @@ export async function applyChangesAction(
     const [input, roster] = await Promise.all([loadPlanningInput(p.month), loadRoster(p.month)]);
     if (!roster) return { ok: false, error: "Generate the roster first." };
     if (roster.revision !== p.revision) {
-      return { ok: false, conflict: true, error: "Someone else changed this roster. Reloaded the latest version." };
+      return { ok: false, conflict: true, error: CONFLICT_MESSAGE };
     }
     return done(await writeChanges(input, roster, p.changes, p.kind, p.summary));
   } catch (e) {
     if (e instanceof Error && e.message === "CONFLICT") {
-      return { ok: false, conflict: true, error: "Someone else changed this roster. Reloaded the latest version." };
+      return { ok: false, conflict: true, error: CONFLICT_MESSAGE };
     }
     return fail(e);
   }
@@ -213,7 +232,7 @@ export async function approveLeaveAction(raw: z.input<typeof leaveDecisionSchema
       return done();
     }
     if (p.revision !== null && roster.revision !== p.revision) {
-      return { ok: false, conflict: true, error: "Someone else changed this roster. Reloaded the latest version." };
+      return { ok: false, conflict: true, error: CONFLICT_MESSAGE };
     }
     const beforeInput = await loadPlanningInput(p.month);
     const input: PlanningInput = {
@@ -232,7 +251,7 @@ export async function approveLeaveAction(raw: z.input<typeof leaveDecisionSchema
     return done(res);
   } catch (e) {
     if (e instanceof Error && e.message === "CONFLICT") {
-      return { ok: false, conflict: true, error: "Someone else changed this roster. Reloaded the latest version." };
+      return { ok: false, conflict: true, error: CONFLICT_MESSAGE };
     }
     return fail(e);
   }
@@ -258,9 +277,9 @@ export async function publishRosterAction(raw: z.input<typeof publishSchema>): P
       return { ok: false, error: `${errors} unresolved error(s). Fix them, or accept them with a note.` };
     }
     const version = roster.publishedVersion + 1;
-    await prisma.$transaction([
-      prisma.roster.update({
-        where: { id: roster.id },
+    await prisma.$transaction(async (tx) => {
+      const published = await tx.roster.updateMany({
+        where: { id: roster.id, revision: roster.revision },
         data: {
           status: "PUBLISHED",
           publishedVersion: version,
@@ -269,8 +288,9 @@ export async function publishRosterAction(raw: z.input<typeof publishSchema>): P
           hasUnpublishedChanges: false,
           revision: { increment: 1 },
         },
-      }),
-      prisma.changeLog.create({
+      });
+      if (published.count === 0) throw new Error("CONFLICT");
+      await tx.changeLog.create({
         data: {
           rosterId: roster.id,
           revision: roster.revision + 1,
@@ -281,10 +301,11 @@ export async function publishRosterAction(raw: z.input<typeof publishSchema>): P
           errorsBefore: errors,
           errorsAfter: errors,
         },
-      }),
-    ]);
+      });
+    });
     return done({ version });
   } catch (e) {
+    if (e instanceof Error && e.message === "CONFLICT") return { ok: false, conflict: true, error: CONFLICT_MESSAGE };
     return fail(e);
   }
 }
@@ -312,9 +333,66 @@ export async function createLeaveAction(raw: {
 
 export async function rejectLeaveAction(id: string): Promise<ActionResult> {
   try {
-    await prisma.leave.update({ where: { id }, data: { status: "REJECTED", decidedAt: new Date() } });
+    const rejected = await prisma.leave.updateMany({ where: { id, status: "PENDING" }, data: { status: "REJECTED", decidedAt: new Date() } });
+    if (rejected.count === 0) throw new Error("Only a pending request can be rejected. Cancel approved leave instead.");
     return done();
   } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * Cancel leave that is already approved (the person is coming in after all).
+ * Every month that has a roster gets the leave days set back to the person's
+ * normal state, then a repair pass limited to the affected weeks fixes any rest
+ * rule that coming back to work breaks. Each month is one logged change.
+ */
+export async function cancelLeaveAction(id: string): Promise<ActionResult<{ daysRestored: number; errorsAfter: number | null }>> {
+  try {
+    const leave = await prisma.leave.findUniqueOrThrow({ where: { id }, include: { employee: { select: { name: true } } } });
+    if (leave.status !== "APPROVED") throw new Error("Only approved leave can be cancelled.");
+    const start = fromDbDate(leave.startDate);
+    const end = fromDbDate(leave.endDate);
+    const months = [...new Set(dateRange(start, end).map(monthOf))];
+    const markCancelled = async (tx: Prisma.TransactionClient) => {
+      const updated = await tx.leave.updateMany({ where: { id, status: "APPROVED" }, data: { status: "CANCELLED", decidedAt: new Date() } });
+      if (updated.count === 0) throw new Error("CONFLICT");
+    };
+
+    let marked = false;
+    let daysRestored = 0;
+    let errorsAfter: number | null = null;
+    for (const month of months) {
+      const roster = await loadRoster(month);
+      if (!roster) continue;
+      const beforeInput = await loadPlanningInput(month);
+      const input: PlanningInput = { ...beforeInput, leaves: beforeInput.leaves.filter((l) => l.id !== id) };
+      const ctx = buildContext(input);
+      const current = toEntryMap(completeEntries(ctx, roster.entries).entries);
+      const restored: EntryChange[] = dateRange(start, end)
+        .filter((d) => monthOf(d) === month)
+        .filter((d) => {
+          const s = current.get(`${leave.employeeId}|${d}`)?.state;
+          return s === "LEAVE" || s === "COMP_OFF";
+        })
+        .map((date) => ({ employeeId: leave.employeeId, date, state: baseState(ctx, leave.employeeId, date).state, covers: [], locked: false }));
+      if (restored.length === 0) continue;
+
+      const next = applyChanges(current, restored, "MANUAL");
+      const touched = new Set(restored.map((c) => mondayOf(c.date)));
+      const scope = new Set(ctx.weeks.filter((w) => touched.has(w.key)).flatMap((w) => w.days));
+      const repairChanges = diffEntries(next, repair(ctx, next, { scope }).entries);
+      const changes = [...restored, ...repairChanges];
+      const summary = `Cancelled ${leave.employee.name}'s leave: ${restored.length} day${restored.length === 1 ? "" : "s"} back on the roster${repairChanges.length ? `, ${repairChanges.length} cell${repairChanges.length === 1 ? "" : "s"} adjusted by auto-repair` : ""}.`;
+      const res = await writeChanges(input, roster, changes, "LEAVE_CANCELLED", summary, marked ? undefined : markCancelled, beforeInput);
+      marked = true;
+      daysRestored += restored.length;
+      errorsAfter = res.errorsAfter;
+    }
+    if (!marked) await prisma.$transaction(async (tx) => markCancelled(tx));
+    return done({ daysRestored, errorsAfter });
+  } catch (e) {
+    if (e instanceof Error && e.message === "CONFLICT") return { ok: false, conflict: true, error: "This leave or roster changed meanwhile. Reload and try again." };
     return fail(e);
   }
 }
@@ -372,7 +450,7 @@ export async function deleteEmployeeAction(id: string): Promise<ActionResult> {
 
 export async function savePodAction(raw: { id?: string; name: string; leadId: string | null }): Promise<ActionResult> {
   try {
-    const p = z.object({ id: z.string().optional(), name: z.string().trim().min(2).max(60), leadId: z.string().nullable() }).parse(raw);
+    const p = z.object({ id: z.string().optional(), name: z.string().trim().min(2, "Pod name is too short").max(60), leadId: z.string().nullable() }).parse(raw);
     await prisma.$transaction(async (tx) => {
       if (p.leadId) await tx.pod.updateMany({ where: { leadId: p.leadId, NOT: { id: p.id ?? "" } }, data: { leadId: null } });
       const pod = p.id
@@ -397,7 +475,7 @@ export async function deletePodAction(id: string): Promise<ActionResult> {
 
 export async function saveBrandAction(raw: { id?: string; name: string; active: boolean }): Promise<ActionResult<{ id: string }>> {
   try {
-    const p = z.object({ id: z.string().optional(), name: z.string().trim().min(2).max(60), active: z.boolean() }).parse(raw);
+    const p = z.object({ id: z.string().optional(), name: z.string().trim().min(2, "Brand name is too short").max(60), active: z.boolean() }).parse(raw);
     const b = p.id
       ? await prisma.brand.update({ where: { id: p.id }, data: { name: p.name, active: p.active } })
       : await prisma.brand.create({ data: { name: p.name, active: p.active } });
@@ -419,10 +497,10 @@ export async function deleteBrandAction(id: string): Promise<ActionResult> {
 const processSchema = z.object({
   id: z.string().optional(),
   brandId: z.string().min(1),
-  name: z.string().trim().min(2).max(40),
+  name: z.string().trim().min(2, "Process name is too short").max(40),
   operatingWeekdays: weekdays.min(1, "Pick at least one operating day"),
   operatesOnHolidays: z.boolean(),
-  minStaff: z.number().int().min(1).max(10),
+  minStaff: z.number().int().min(1, "At least 1 person is needed").max(10, "At most 10 people"),
   active: z.boolean(),
   primaries: z.array(z.string()),
   backups: z.array(z.string()),
@@ -479,7 +557,7 @@ export async function addBrandBackupAction(brandId: string, employeeId: string):
 
 export async function saveHolidayAction(raw: { date: string; name: string }): Promise<ActionResult> {
   try {
-    const p = z.object({ date: isoDate, name: z.string().trim().min(2).max(60) }).parse(raw);
+    const p = z.object({ date: isoDate, name: z.string().trim().min(2, "Holiday name is too short").max(60) }).parse(raw);
     await prisma.holiday.upsert({ where: { date: toDbDate(p.date) }, create: { date: toDbDate(p.date), name: p.name }, update: { name: p.name } });
     return done();
   } catch (e) {

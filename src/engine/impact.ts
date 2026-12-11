@@ -67,7 +67,7 @@ export function scenarioChanges(input: PlanningInput, scenario: Scenario): Entry
     .map((date) => ({ employeeId: scenario.employeeId, date, state, covers: [], locked: false }));
 }
 
-function diffEntries(from: EntryMap, to: EntryMap): EntryChange[] {
+export function diffEntries(from: EntryMap, to: EntryMap): EntryChange[] {
   const out: EntryChange[] = [];
   for (const [k, e] of to) {
     const prev = from.get(k);

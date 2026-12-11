@@ -15,7 +15,7 @@ export interface LeaveRow {
   startDate: string;
   endDate: string;
   type: "PLANNED" | "SICK" | "COMP_OFF";
-  status: "PENDING" | "APPROVED" | "REJECTED";
+  status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
   note: string | null;
 }
 
