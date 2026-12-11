@@ -70,7 +70,9 @@ Days that would put the person past `maxConsecutiveWorkDays` are not allowed (un
 
 Why the last penalty (drift) exists: with one off per week and a 6-day cap, next week's off can never be later in the week than this week's. If the off is on Wednesday, the next must be by the following Wednesday. So an early off "sticks" for the rest of the month, and the planner prefers the latest acceptable day. The same fact explains why Sunday rotation between two people sharing a process is limited inside one month.
 
-**Step 5, repair** (`repair.ts`). For each remaining hard error, take the best fix from the suggestion engine that is marked automatic: use a designated backup, move a primary's or backup's off within the week, or give a missing rest day. Apply it only if errors go down, or errors stay equal and missing headcount goes down. Every accepted move lowers that score, so the loop terminates and can never make the roster worse.
+It also crosses months. If someone works the last 6 days of February, their first March off is forced onto Monday 1 March, and with no extra rest every later off stays on Monday too. In the demo data that put two people's off on Holi (Monday 22 March), the one day their backups are also off. The only way to move an off later is one extra rest day, so the suggestion engine has a fix for exactly that (see section 5), and repair uses it. A test generates December to April back to back, carrying each month into the next, and checks that every month ends with exactly the gaps the readiness check predicts.
+
+**Step 5, repair** (`repair.ts`). For each remaining hard error, take the best fix from the suggestion engine that is marked automatic: use a designated backup, move a primary's or backup's off within the week, add one extra rest day so an off can move later, or give a missing rest day. Apply it only if errors go down, or errors stay equal and missing headcount goes down. Every accepted move lowers that score, so the loop terminates and can never make the roster worse.
 
 **Step 6, validate.** Whatever is still uncovered is an error with a reason. Rest is never removed to hide a gap.
 
@@ -105,6 +107,7 @@ For a coverage gap, the candidates are:
 | Several backups together, one per short process | yes |
 | The primary moves their weekly off to another day that week | yes |
 | A backup on their off day works and moves their off | yes |
+| The primary gets one extra rest day the week before, so their off can move later; backups cover both days | yes |
 | Borrow a pod member or floater who is working | manager decision |
 | Someone whose own processes are closed that day covers and earns a comp-off | manager decision |
 | Ask the person on leave if it can move | information only |
@@ -114,6 +117,8 @@ Each candidate is applied to a copy of the roster and run through the full valid
 ## 6. Change handling (`impact.ts`)
 
 `simulate(input, roster, scenario)` adds the leave as approved, sets those cells, validates, and diffs against the current issues. It returns ranked fixes for each new error and an auto-repair restricted to the weeks the change touches. Nothing is saved until the manager approves.
+
+Leave that was approved can be cancelled later (the person is coming in after all). The leave days go back to the person's normal state in every month that has a roster, a repair limited to those weeks fixes any rest rule that breaks, and the change is logged like any other.
 
 ## 7. Worked example from the demo data
 

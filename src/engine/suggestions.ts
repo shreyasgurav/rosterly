@@ -1,6 +1,6 @@
-import { coveredBrands } from "./coverage";
+import { Coverage, coveredBrands } from "./coverage";
 import { entryKey, isFloater, type Context, type EntryMap } from "./context";
-import { formatDay, mondayOf } from "./dates";
+import { addDays, formatDateList, formatDay, mondayOf } from "./dates";
 import { countErrors, shortfall, validate } from "./validator";
 import type { EntryChange, ISODate, Issue, RosterEntry } from "./types";
 
@@ -17,6 +17,7 @@ export type FixKind =
   | "USE_BACKUP"
   | "MOVE_OFF"
   | "BACKUP_MOVE_OFF"
+  | "EXTRA_REST"
   | "POD_BORROW"
   | "REST_DAY_COVER"
   | "GIVE_OFF"
@@ -30,13 +31,14 @@ const KIND_COST: Record<FixKind, number> = {
   GIVE_OFF: 2,
   SET_STATE: 2,
   BACKUP_MOVE_OFF: 3,
+  EXTRA_REST: 3,
   POD_BORROW: 4,
   REST_DAY_COVER: 5,
   TALK_TO_EMPLOYEE: 9,
 };
 
 /** Fix kinds auto-repair may apply on its own. Borrowing untrained people or eating rest days stays a human call. */
-export const AUTO_KINDS: ReadonlySet<FixKind> = new Set(["USE_BACKUP", "MOVE_OFF", "BACKUP_MOVE_OFF", "GIVE_OFF"]);
+export const AUTO_KINDS: ReadonlySet<FixKind> = new Set(["USE_BACKUP", "MOVE_OFF", "BACKUP_MOVE_OFF", "EXTRA_REST", "GIVE_OFF"]);
 
 export interface Suggestion {
   id: string;
@@ -188,6 +190,55 @@ function coverageCandidates(ctx: Context, entries: EntryMap, issue: Issue, autoO
           { employeeId: b, date: d2, state: "WEEKLY_OFF" },
         ],
       });
+    }
+  }
+
+  // 3b. The off cannot move later in the week on its own: with one off a week and
+  // a cap on days in a row, an off can only drift earlier. So give one extra
+  // rest day in the run before it, move the off later, and let backups cover
+  // both days. This breaks chains like "off every Monday" that land on a holiday.
+  const cov = new Coverage(ctx, entries);
+  const offWithCover = (p: string, d: ISODate): EntryChange[] | null => {
+    const e = get(entries, p, d);
+    if (!e || e.state !== "WORKING" || e.locked || e.covers.length > 0) return null;
+    const changes: EntryChange[] = [{ employeeId: p, date: d, state: "WEEKLY_OFF" }];
+    for (const proc of ctx.primaryProcsOf.get(p) ?? []) {
+      const pd = cov.at(proc, d);
+      if (!pd.operates || pd.have - 1 >= pd.need) continue;
+      const procBrand = ctx.process.get(proc)?.brandId ?? "";
+      const b = (ctx.backupsOf.get(proc) ?? []).find((id) => {
+        const be = get(entries, id, d);
+        return !be?.locked && canTakeCover(ctx, be, procBrand);
+      });
+      if (!b) return null;
+      const same = changes.find((c) => c.employeeId === b);
+      if (same) same.covers = [...new Set([...(same.covers ?? []), proc])].sort();
+      else changes.push({ employeeId: b, date: d, state: "WORKING", covers: withCover(get(entries, b, d), [proc]) });
+    }
+    return changes;
+  };
+  const inMonth = new Set(ctx.days);
+  for (const p of primaryIds) {
+    const e = get(entries, p, date);
+    if (!e || e.state !== "WEEKLY_OFF" || e.locked) continue;
+    for (const d2 of week) {
+      if (d2 <= date) continue;
+      const moved = offWithCover(p, d2);
+      if (!moved) continue;
+      for (let back = 1; back <= 6; back++) {
+        const rest = addDays(date, -back);
+        if (!inMonth.has(rest)) break;
+        const extra = offWithCover(p, rest);
+        if (!extra) continue;
+        const coverers = [...new Set([...moved, ...extra].filter((c) => c.employeeId !== p).map((c) => name(c.employeeId)))];
+        out.push({
+          kind: "EXTRA_REST",
+          key: `EXTRA_REST:${p}:${rest}:${d2}`,
+          title: `Extra rest for ${name(p)} on ${formatDay(rest)}, off moves to ${formatDay(d2)}`,
+          detail: `${name(p)} works ${formatDay(date)}. One extra rest day keeps their run of work days within the limit, so the weekly off can move later.${coverers.length ? ` ${coverers.join(" and ")} cover ${formatDateList([rest, d2])}.` : ""}`,
+          changes: [{ employeeId: p, date, state: "WORKING", covers: [] }, ...extra, ...moved],
+        });
+      }
     }
   }
 

@@ -3,7 +3,8 @@ import { demoInput } from "@/lib/demo-data";
 import { entryKey, toEntryMap } from "./context";
 import { checkFeasibility } from "./feasibility";
 import { generateRoster } from "./generator";
-import { weekday } from "./dates";
+import { mondayOf, weekday } from "./dates";
+import type { RosterEntry } from "./types";
 import { backup, emp, input, MON_SAT, primary, proc } from "./test-utils";
 
 const buddyPair = () =>
@@ -80,5 +81,32 @@ describe("generator", () => {
     const flagged = new Set(report.risks.filter((r) => r.level === "CRITICAL").map((r) => r.brandId));
     expect(errors.every((e) => e.rule === "COVERAGE_GAP" && flagged.has(e.brandId!))).toBe(true);
     expect(errors.length).toBe(report.summary.expectedGapDays);
+  });
+
+  it("matches the predicted minimum over consecutive months with carry-in (offs pinned by last month do not land on a holiday)", () => {
+    // Same carry-in the repository computes from last month's roster.
+    const carry = (prev: RosterEntry[], month: string) => {
+      const first = `${month}-01`;
+      const crossing = weekday(first) === 0 ? null : mondayOf(first);
+      const out: Record<string, { streak: number; offsInWeek: number }> = {};
+      const byEmp = new Map<string, RosterEntry[]>();
+      for (const e of [...prev].sort((a, b) => a.date.localeCompare(b.date))) byEmp.set(e.employeeId, [...(byEmp.get(e.employeeId) ?? []), e]);
+      for (const [id, list] of byEmp) {
+        let streak = 0;
+        for (let i = list.length - 1; i >= 0 && list[i].state === "WORKING"; i--) streak++;
+        const offsInWeek = crossing ? list.filter((x) => x.date >= crossing && (x.state === "WEEKLY_OFF" || x.state === "NON_OPERATING")).length : 0;
+        out[id] = { streak, offsInWeek };
+      }
+      return out;
+    };
+    let prev: RosterEntry[] | null = null;
+    for (const month of ["2026-12", "2027-01", "2027-02", "2027-03", "2027-04"]) {
+      const data = demoInput(month);
+      if (prev) data.carryIn = carry(prev, month);
+      const predicted = checkFeasibility(data).summary.expectedGapDays;
+      const result = generateRoster(data);
+      expect({ month, errors: result.stats.errors }).toEqual({ month, errors: predicted });
+      prev = result.entries;
+    }
   });
 });
