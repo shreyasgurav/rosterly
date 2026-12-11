@@ -33,8 +33,8 @@ export function BrandsTab({ brands, people }: { brands: BrandRow[]; people: Pers
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-zinc-600">
-          Every brand, process, calendar and team is data. Adding a client here needs no code change, and the readiness check picks it up immediately.
+        <p className="text-sm text-neutral-600">
+          {brands.length} brands. Add a client here, no code change needed.
         </p>
         <Button variant="primary" size="sm" onClick={() => setBrand({ name: "", active: true })}>
           <Plus className="size-4" /> Add brand
@@ -45,7 +45,7 @@ export function BrandsTab({ brands, people }: { brands: BrandRow[]; people: Pers
         const team = new Set(b.processes.flatMap((p) => p.primaries));
         return (
           <Card key={b.id} className={b.active ? "" : "opacity-60"}>
-            <div className="flex items-center justify-between gap-3 border-b border-zinc-100 px-5 py-3">
+            <div className="flex items-center justify-between gap-3 border-b border-neutral-100 px-5 py-3">
               <div className="flex items-center gap-2">
                 <span className="text-[15px] font-semibold">{b.name}</span>
                 <Badge tone={team.size <= 1 ? "amber" : "indigo"}>{team.size === 0 ? "No team" : team.size === 1 ? "Single person" : `${team.size} people`}</Badge>
@@ -85,21 +85,21 @@ export function BrandsTab({ brands, people }: { brands: BrandRow[]; people: Pers
               </div>
             </div>
             <table className="w-full text-[13px]">
-              <tbody className="divide-y divide-zinc-100">
+              <tbody className="divide-y divide-neutral-100">
                 {b.processes.map((p) => (
                   <tr key={p.id} className={p.active ? "" : "opacity-50"}>
                     <td className="w-40 px-5 py-2 font-medium">{p.name}</td>
-                    <td className="w-48 text-zinc-600">{calendarLabel(p)}</td>
-                    <td className="w-24 text-zinc-600">needs {p.minStaff}</td>
-                    <td className="text-zinc-700">
+                    <td className="w-48 text-neutral-600">{calendarLabel(p)}</td>
+                    <td className="w-24 text-neutral-600">needs {p.minStaff}</td>
+                    <td className="text-neutral-700">
                       {p.primaries.map(name).join(", ") || <span className="text-red-600">Nobody assigned</span>}
-                      {p.backups.length > 0 && <span className="text-zinc-400"> · backup {p.backups.map(name).join(", ")}</span>}
+                      {p.backups.length > 0 && <span className="text-neutral-400"> · backup {p.backups.map(name).join(", ")}</span>}
                     </td>
-                    <td className="text-xs text-zinc-500">
+                    <td className="text-xs text-neutral-500">
                       {p.rules.map((r) => (
-                        <span key={r.id} className="mr-1 inline-flex items-center gap-1 rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-700">
+                        <span key={r.id} className="mr-1 inline-flex items-center gap-1 rounded bg-neutral-100 px-1.5 py-0.5 text-neutral-900">
                           {formatDay(r.date)}: {r.operates === false ? "closed" : `needs ${r.minStaff}`}
-                          <button onClick={() => run(() => deleteDayRuleAction(r.id), "Date rule removed")} className="text-indigo-400 hover:text-red-600" aria-label="Remove rule">
+                          <button onClick={() => run(() => deleteDayRuleAction(r.id), "Date rule removed")} className="text-neutral-500 hover:text-red-600" aria-label="Remove rule">
                             ×
                           </button>
                         </span>
@@ -260,7 +260,7 @@ export function BrandsTab({ brands, people }: { brands: BrandRow[]; people: Pers
           </>
         }
       >
-        <p className="text-sm text-zinc-600">Existing roster cells stay; cover duties on this process are dropped the next time the roster loads.</p>
+        <p className="text-sm text-neutral-600">Existing roster cells stay; cover duties on this process are dropped the next time the roster loads.</p>
       </Modal>
     </div>
   );
@@ -322,19 +322,19 @@ function ProcessModal({
                 key={k}
                 type="button"
                 onClick={() => choose(k)}
-                className={`rounded-lg border p-2.5 text-left text-[13px] ${preset === k ? "border-indigo-500 bg-indigo-50 ring-2 ring-indigo-100" : "border-zinc-200 hover:bg-zinc-50"}`}
+                className={`rounded-lg border p-2.5 text-left text-[13px] ${preset === k ? "border-neutral-900 bg-neutral-100 ring-2 ring-neutral-300" : "border-neutral-200 hover:bg-neutral-50"}`}
               >
                 <div className="font-medium">{CALENDAR_PRESETS[k].short}</div>
-                <div className="text-xs text-zinc-500">{CALENDAR_PRESETS[k].label}</div>
+                <div className="text-xs text-neutral-500">{CALENDAR_PRESETS[k].label}</div>
               </button>
             ))}
             <button
               type="button"
               onClick={() => choose("CUSTOM")}
-              className={`rounded-lg border p-2.5 text-left text-[13px] ${preset === "CUSTOM" ? "border-indigo-500 bg-indigo-50 ring-2 ring-indigo-100" : "border-zinc-200 hover:bg-zinc-50"}`}
+              className={`rounded-lg border p-2.5 text-left text-[13px] ${preset === "CUSTOM" ? "border-neutral-900 bg-neutral-100 ring-2 ring-neutral-300" : "border-neutral-200 hover:bg-neutral-50"}`}
             >
               <div className="font-medium">Custom</div>
-              <div className="text-xs text-zinc-500">Pick the days and holiday rule</div>
+              <div className="text-xs text-neutral-500">Pick the days and holiday rule</div>
             </button>
           </div>
           {preset === "CUSTOM" && (

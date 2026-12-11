@@ -75,15 +75,15 @@ export function CellEditor({ employeeId, date, rect, onClose }: { employeeId: st
   return (
     <div className="fixed inset-0 z-40" onMouseDown={onClose}>
       <div
-        className="animate-in absolute rounded-xl bg-white shadow-2xl ring-1 ring-zinc-200"
+        className="animate-in absolute rounded-2xl border border-neutral-200 bg-white shadow-xl"
         style={{ left, top, width }}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="border-b border-zinc-100 px-4 py-3">
+        <div className="border-b border-neutral-100 px-4 py-3">
           <div className="text-sm font-semibold">{emp.name}</div>
-          <div className="text-xs text-zinc-500">
+          <div className="text-xs text-neutral-500">
             {formatDay(date)}
-            {ctx.holidays.has(date) && <span className="text-violet-600"> · {ctx.holidays.get(date)}</span>}
+            {ctx.holidays.has(date) && <span className="text-neutral-500"> · {ctx.holidays.get(date)}</span>}
           </div>
           {duties.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1">
@@ -106,7 +106,7 @@ export function CellEditor({ employeeId, date, rect, onClose }: { employeeId: st
                 className={cn(
                   "rounded-lg px-2 py-1.5 text-[11.5px] font-medium ring-1 ring-inset transition",
                   STATE_META[s].chip,
-                  state === s ? "ring-2 ring-indigo-500" : "opacity-80 hover:opacity-100",
+                  state === s ? "ring-2 ring-neutral-900" : "opacity-80 hover:opacity-100",
                 )}
               >
                 {STATE_META[s].label}
@@ -116,7 +116,7 @@ export function CellEditor({ employeeId, date, rect, onClose }: { employeeId: st
 
           {state === "WORKING" && (backupBrands.length > 0 || podBrands.length > 0) && (
             <div>
-              <div className="mb-1 text-[11px] font-medium text-zinc-500">Also covers</div>
+              <div className="mb-1 text-[11px] font-medium text-neutral-500">Also covers</div>
               <div className="flex max-h-28 flex-wrap gap-1 overflow-y-auto">
                 {[...backupBrands.map((b) => [b, true] as const), ...podBrands.map((b) => [b, false] as const)].map(([b, isBackup]) => (
                   <button
@@ -124,38 +124,38 @@ export function CellEditor({ employeeId, date, rect, onClose }: { employeeId: st
                     onClick={() => toggleBrand(b)}
                     className={cn(
                       "rounded-md px-2 py-1 text-[11px] ring-1 ring-inset",
-                      coversBrand(b) ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-zinc-700 ring-zinc-200 hover:bg-zinc-50",
+                      coversBrand(b) ? "bg-neutral-900 text-white ring-neutral-900" : "bg-white text-neutral-700 ring-neutral-200 hover:bg-neutral-50",
                     )}
                     title={isBackup ? "Designated backup" : "Same pod, not a designated backup"}
                   >
                     {ctx.brand.get(b)!.name}
-                    {isBackup && <span className={cn("ml-1 text-[9px] font-semibold", coversBrand(b) ? "text-indigo-200" : "text-indigo-500")}>BACKUP</span>}
+                    {isBackup && <span className={cn("ml-1 text-[9px] font-semibold", coversBrand(b) ? "text-neutral-400" : "text-neutral-500")}>BACKUP</span>}
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          <button onClick={() => setLockChoice(!locked)} className="flex items-center gap-1.5 text-xs text-zinc-600 hover:text-zinc-900">
+          <button onClick={() => setLockChoice(!locked)} className="flex items-center gap-1.5 text-xs text-neutral-600 hover:text-neutral-900">
             {locked ? <Lock className="size-3.5" /> : <Unlock className="size-3.5" />}
             {locked ? "Locked: regeneration and auto-fix will keep this cell" : "Unlocked: the generator may change this cell"}
           </button>
 
           {preview && (
-            <div className="rounded-lg bg-zinc-50 p-2.5 text-xs">
-              {preview.added.length === 0 && preview.removed.length === 0 && <span className="text-zinc-600">No change to issues.</span>}
+            <div className="rounded-xl bg-neutral-50 p-3 text-xs">
+              {preview.added.length === 0 && preview.removed.length === 0 && <span className="text-neutral-600">No change to issues.</span>}
               {preview.removed.length > 0 && <div className="font-medium text-emerald-700">Resolves {preview.removed.length} issue(s)</div>}
               {preview.added.slice(0, 3).map((i) => (
                 <div key={i.id} className={i.severity === "ERROR" ? "text-red-600" : "text-amber-700"}>
                   + {i.title}
                 </div>
               ))}
-              {preview.added.length > 3 && <div className="text-zinc-500">and {preview.added.length - 3} more</div>}
+              {preview.added.length > 3 && <div className="text-neutral-500">and {preview.added.length - 3} more</div>}
             </div>
           )}
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-zinc-100 px-4 py-2.5">
+        <div className="flex justify-end gap-2 border-t border-neutral-100 px-4 py-2.5">
           <Button size="sm" variant="ghost" onClick={onClose}>
             Cancel
           </Button>

@@ -33,7 +33,7 @@ export function EmployeeView({ employeeId }: { employeeId: string }) {
       <Card className="p-4">
         <div className="grid grid-cols-7 gap-1.5">
           {WEEKDAY_SHORT.map((w) => (
-            <div key={w} className="pb-1 text-center text-[11px] font-medium text-zinc-400">
+            <div key={w} className="pb-1 text-center text-[11px] font-medium text-neutral-400">
               {w}
             </div>
           ))}
@@ -50,20 +50,20 @@ export function EmployeeView({ employeeId }: { employeeId: string }) {
                 key={e.date}
                 onClick={(ev) => m.openCell(emp.id, e.date, (ev.currentTarget as HTMLElement).getBoundingClientRect())}
                 className={cn(
-                  "relative flex h-[86px] flex-col rounded-lg p-2 text-left ring-1 ring-inset ring-zinc-200 transition hover:ring-2 hover:ring-indigo-300",
-                  covering ? "bg-indigo-50" : meta.cell.replace("text-zinc-300", "text-zinc-700"),
-                  issue === "ERROR" && "ring-2 ring-red-500",
+                  "relative flex h-[86px] flex-col rounded-xl p-2 text-left ring-1 ring-inset ring-neutral-200/80 transition hover:ring-neutral-400",
+                  covering ? "bg-neutral-100" : meta.cell.replace("text-neutral-300", "text-neutral-700"),
+                  issue === "ERROR" && "bg-red-50 ring-red-400",
                   issue === "WARNING" && "ring-amber-400",
                 )}
               >
                 <div className="flex items-center justify-between">
-                  <span className={cn("text-sm font-semibold tabular-nums", holiday && "text-violet-700")}>{Number(e.date.slice(8))}</span>
-                  {e.locked && <Lock className="size-3 text-zinc-500" />}
+                  <span className={cn("text-sm font-semibold tabular-nums", holiday && "text-neutral-500")}>{Number(e.date.slice(8))}</span>
+                  {e.locked && <Lock className="size-3 text-neutral-500" />}
                 </div>
                 <div className="mt-auto space-y-0.5">
                   <div className="text-[11px] font-medium">{covering ? "Working + cover" : meta.label}</div>
-                  {covering && <div className="line-clamp-2 text-[10px] text-indigo-700">{coverLabel(ctx, e.covers)}</div>}
-                  {holiday && <div className="truncate text-[10px] text-violet-600">{holiday}</div>}
+                  {covering && <div className="line-clamp-2 text-[10px] text-neutral-900">{coverLabel(ctx, e.covers)}</div>}
+                  {holiday && <div className="truncate text-[10px] text-neutral-500">{holiday}</div>}
                 </div>
               </button>
             );
@@ -74,7 +74,7 @@ export function EmployeeView({ employeeId }: { employeeId: string }) {
       <div className="space-y-4">
         <Card className="p-4">
           <div className="text-base font-semibold">{emp.name}</div>
-          <div className="text-xs text-zinc-500">
+          <div className="text-xs text-neutral-500">
             {emp.code} · {ctx.pod.get(emp.podId ?? "")?.name ?? "No pod"}
             {lead && " · Pod lead"}
           </div>
@@ -88,14 +88,14 @@ export function EmployeeView({ employeeId }: { employeeId: string }) {
             <S l="Comp-offs earned" v={compEarned} />
             <S l="Comp-offs taken" v={count("COMP_OFF")} />
           </div>
-          <div className="mt-3 text-xs text-zinc-600">
+          <div className="mt-3 text-xs text-neutral-600">
             Prefers off:{" "}
             {emp.preferredOffWeekdays.length ? emp.preferredOffWeekdays.map((d) => WEEKDAY_LONG[d]).join(", ") : "no preference (Sunday used as default)"}
           </div>
         </Card>
         <Card className="p-4">
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">Assignments</div>
-          {isFloater(ctx, emp.id) && <p className="mb-2 text-xs text-zinc-500">No brand of their own. Available as cover.</p>}
+          <div className="mb-2 text-xs text-neutral-400">Assignments</div>
+          {isFloater(ctx, emp.id) && <p className="mb-2 text-xs text-neutral-500">No brand of their own. Available as cover.</p>}
           <ul className="space-y-1.5 text-[13px]">
             {primaries.map((p) => {
               const proc = ctx.process.get(p)!;
@@ -105,7 +105,7 @@ export function EmployeeView({ employeeId }: { employeeId: string }) {
                     {ctx.brand.get(proc.brandId)!.name} {proc.name}
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
-                    <span className="text-[11px] text-zinc-400">{calendarLabel(proc)}</span>
+                    <span className="text-[11px] text-neutral-400">{calendarLabel(proc)}</span>
                     <Badge tone="indigo">Primary</Badge>
                   </span>
                 </li>
@@ -131,8 +131,8 @@ export function EmployeeView({ employeeId }: { employeeId: string }) {
 
 function S({ l, v, bad }: { l: string; v: React.ReactNode; bad?: boolean }) {
   return (
-    <div className="rounded-md bg-zinc-50 px-2.5 py-1.5">
-      <div className="text-[10.5px] text-zinc-500">{l}</div>
+    <div className="rounded-md bg-neutral-50 px-2.5 py-1.5">
+      <div className="text-[10.5px] text-neutral-500">{l}</div>
       <div className={cn("font-semibold tabular-nums", bad && "text-red-600")}>{v}</div>
     </div>
   );

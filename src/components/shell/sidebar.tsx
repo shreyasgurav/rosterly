@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChevronLeft, ChevronRight, History, LayoutDashboard, RotateCcw, Settings2 } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, History, LayoutGrid, RotateCcw, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -11,7 +11,7 @@ import { useToast } from "../toast";
 import { Button, cn, Modal } from "../ui";
 
 const NAV = [
-  { href: "/", label: "Overview", icon: LayoutDashboard },
+  { href: "/", label: "Overview", icon: LayoutGrid },
   { href: "/roster", label: "Roster", icon: CalendarDays },
   { href: "/setup", label: "Setup", icon: Settings2 },
   { href: "/activity", label: "Activity", icon: History },
@@ -34,28 +34,26 @@ export function Sidebar({ demoReset }: { demoReset: boolean }) {
   };
 
   return (
-    <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col border-r border-zinc-200 bg-white">
-      <div className="flex items-center gap-2.5 px-5 pb-4 pt-5">
-        <div className="grid size-8 place-items-center rounded-lg bg-indigo-600 text-white shadow-sm">
-          <CalendarDays className="size-4" />
-        </div>
-        <div className="leading-tight">
-          <div className="text-sm font-semibold">Smart Roster</div>
-          <div className="text-[11px] text-zinc-500">Brand ops planning</div>
+    <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col border-r border-neutral-100 bg-white">
+      <div className="flex h-16 items-center border-b border-neutral-100 px-5">
+        <Link href={`/?month=${month}`} className="text-[17px] font-semibold tracking-tight text-neutral-900">
+          smart roster
+        </Link>
+      </div>
+
+      <div className="px-3 pt-4">
+        <div className="flex items-center justify-between rounded-xl px-1 py-1">
+          <button className="rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900" onClick={() => go(shiftMonth(month, -1))} aria-label="Previous month">
+            <ChevronLeft className="size-4" />
+          </button>
+          <span className="text-[13px] font-medium tabular-nums text-neutral-900">{formatMonth(month)}</span>
+          <button className="rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900" onClick={() => go(shiftMonth(month, 1))} aria-label="Next month">
+            <ChevronRight className="size-4" />
+          </button>
         </div>
       </div>
 
-      <div className="mx-3 mb-4 flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 p-1">
-        <button className="rounded-md p-1.5 text-zinc-500 hover:bg-white hover:text-zinc-900" onClick={() => go(shiftMonth(month, -1))} aria-label="Previous month">
-          <ChevronLeft className="size-4" />
-        </button>
-        <span className="text-[13px] font-semibold tabular-nums">{formatMonth(month)}</span>
-        <button className="rounded-md p-1.5 text-zinc-500 hover:bg-white hover:text-zinc-900" onClick={() => go(shiftMonth(month, 1))} aria-label="Next month">
-          <ChevronRight className="size-4" />
-        </button>
-      </div>
-
-      <nav className="flex flex-col gap-0.5 px-3">
+      <nav className="flex-1 space-y-1 px-3 py-3">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
@@ -63,30 +61,27 @@ export function Sidebar({ demoReset }: { demoReset: boolean }) {
               key={href}
               href={`${href}?month=${month}`}
               className={cn(
-                "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition",
-                active ? "bg-indigo-50 text-indigo-700" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900",
+                "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition",
+                active ? "bg-neutral-100 font-medium text-neutral-900" : "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900",
               )}
             >
-              <Icon className="size-4" />
+              <Icon className="size-4" strokeWidth={1.5} />
               {label}
             </Link>
           );
         })}
       </nav>
 
-      <div className="mt-auto space-y-3 px-4 pb-5">
-        <div className="rounded-lg bg-zinc-50 p-3 text-[11px] leading-relaxed text-zinc-500">
-          The engine decides every assignment. AI only explains conflicts in plain words.
-        </div>
-        {demoReset && (
+      {demoReset && (
+        <div className="p-3">
           <button
             onClick={() => setConfirm(true)}
-            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] text-neutral-500 transition hover:bg-neutral-50 hover:text-neutral-900"
           >
-            <RotateCcw className="size-3.5" /> Reset demo data
+            <RotateCcw className="size-4" strokeWidth={1.5} /> Reset demo data
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       <Modal
         open={confirm}
@@ -117,7 +112,7 @@ export function Sidebar({ demoReset }: { demoReset: boolean }) {
           </>
         }
       >
-        <p className="text-sm text-zinc-600">Use this if the demo got messy. It cannot be undone.</p>
+        <p className="text-sm text-neutral-600">Use this if the demo got messy. It cannot be undone.</p>
       </Modal>
     </aside>
   );

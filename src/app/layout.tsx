@@ -19,7 +19,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
         <ToastProvider>
           <div className="flex min-h-screen">
-            <Suspense fallback={<div className="w-56 shrink-0 border-r border-zinc-200 bg-white" />}>
+            <Suspense fallback={<div className="w-56 shrink-0 border-r border-neutral-100 bg-white" />}>
               <Sidebar demoReset={process.env.ALLOW_DEMO_RESET === "true"} />
             </Suspense>
             <main className="min-w-0 flex-1">{children}</main>

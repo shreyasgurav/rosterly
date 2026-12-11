@@ -1,12 +1,12 @@
 "use client";
 
-import { AlertOctagon, ChevronDown, Sparkles, UserPlus, Wand2 } from "lucide-react";
+import { Check, ChevronDown, Sparkles, UserPlus, Wand2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { addBrandBackupAction, generateRosterAction } from "@/app/actions";
 import type { Risk } from "@/engine/feasibility";
 import { useToast } from "../toast";
-import { Badge, Button, cn } from "../ui";
+import { Button, cn } from "../ui";
 
 export function GenerateButton({ month, label = "Generate roster", variant = "primary", lockedCount = 0, revision }: { month: string; label?: string; variant?: "primary" | "secondary"; lockedCount?: number; revision?: number }) {
   const router = useRouter();
@@ -16,6 +16,7 @@ export function GenerateButton({ month, label = "Generate roster", variant = "pr
     <Button
       variant={variant}
       loading={pending}
+      title={lockedCount ? `Keeps ${lockedCount} locked cell${lockedCount === 1 ? "" : "s"} as they are` : undefined}
       onClick={() =>
         start(async () => {
           const r = await generateRosterAction(month, revision);
@@ -27,7 +28,7 @@ export function GenerateButton({ month, label = "Generate roster", variant = "pr
             tone: r.data!.errors ? "info" : "success",
             title: `Roster generated: ${r.data!.coveragePct}% coverage`,
             body: r.data!.errors
-              ? `${r.data!.errors} gap(s) could not be covered with the current team. They are listed with reasons.`
+              ? `${r.data!.errors} day${r.data!.errors === 1 ? "" : "s"} could not be covered with the current team. Each one is listed with the reason.`
               : "Every required day is covered.",
           });
           router.push(`/roster?month=${month}`);
@@ -35,56 +36,59 @@ export function GenerateButton({ month, label = "Generate roster", variant = "pr
         })
       }
     >
-      <Wand2 className="size-4" />
+      <Wand2 className="size-4" strokeWidth={1.5} />
       {label}
-      {lockedCount > 0 && <span className="text-xs opacity-75">(keeps {lockedCount} locked)</span>}
+      
     </Button>
   );
 }
 
-const LEVEL: Record<Risk["level"], { tone: "red" | "amber" | "green"; label: string }> = {
-  CRITICAL: { tone: "red", label: "Will leave gaps" },
-  WARNING: { tone: "amber", label: "Covered, heavy backup use" },
-  INFO: { tone: "green", label: "Covered by backup" },
-};
+/** "Bloom Basket: one person, 7-day process, no backup" -> ["Bloom Basket", "one person, 7-day process, no backup"] */
+function splitTitle(title: string): [string, string] {
+  const i = title.indexOf(": ");
+  return i === -1 ? [title, ""] : [title.slice(0, i), title.slice(i + 2)];
+}
+
+const DOT: Record<Risk["level"], string> = { CRITICAL: "bg-red-500", WARNING: "bg-amber-400", INFO: "bg-neutral-300" };
 
 export function RiskList({ month, risks }: { month: string; risks: Risk[] }) {
   const [showCovered, setShowCovered] = useState(false);
   const serious = risks.filter((r) => r.level !== "INFO");
   const covered = risks.filter((r) => r.level === "INFO");
   return (
-    <div className="divide-y divide-zinc-100">
+    <div>
       {serious.length === 0 && (
-        <div className="px-5 py-6 text-sm text-emerald-700">No structural risks. Every brand can be fully covered this month.</div>
-      )}
-      {serious.map((r) => (
-        <RiskRow key={r.id} month={month} risk={r} />
-      ))}
-      {covered.length > 0 && (
-        <div>
-          <button
-            onClick={() => setShowCovered((v) => !v)}
-            className="flex w-full items-center justify-between px-5 py-3 text-left text-[13px] font-medium text-zinc-600 hover:bg-zinc-50"
-          >
-            <span>
-              {covered.length} brand{covered.length === 1 ? "" : "s"} need cover but have a working backup plan
-            </span>
-            <ChevronDown className={cn("size-4 transition", showCovered && "rotate-180")} />
-          </button>
-          {showCovered && covered.map((r) => <RiskRow key={r.id} month={month} risk={r} compact />)}
+        <div className="flex items-center gap-2 px-5 pb-5 text-sm text-neutral-600">
+          <Check className="size-4 text-emerald-600" /> Every brand can be fully covered this month.
         </div>
+      )}
+      <div className="divide-y divide-neutral-100 border-t border-neutral-100">
+        {serious.map((r) => (
+          <RiskRow key={r.id} month={month} risk={r} />
+        ))}
+        {showCovered && covered.map((r) => <RiskRow key={r.id} month={month} risk={r} />)}
+      </div>
+      {covered.length > 0 && (
+        <button
+          onClick={() => setShowCovered((v) => !v)}
+          className="flex w-full items-center gap-1.5 border-t border-neutral-100 px-5 py-3 text-left text-[13px] text-neutral-500 transition hover:text-neutral-900"
+        >
+          <ChevronDown className={cn("size-4 transition", showCovered && "rotate-180")} />
+          {showCovered ? "Hide" : "Show"} {covered.length} brand{covered.length === 1 ? "" : "s"} covered by a backup
+        </button>
       )}
     </div>
   );
 }
 
-function RiskRow({ month, risk, compact }: { month: string; risk: Risk; compact?: boolean }) {
+function RiskRow({ month, risk }: { month: string; risk: Risk }) {
   const router = useRouter();
   const toast = useToast();
+  const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
   const [explanation, setExplanation] = useState<{ text: string; source: string } | null>(null);
   const [explaining, setExplaining] = useState(false);
-  const level = LEVEL[risk.level];
+  const [brand, reason] = splitTitle(risk.title);
 
   const explain = async () => {
     setExplaining(true);
@@ -101,62 +105,68 @@ function RiskRow({ month, risk, compact }: { month: string; risk: Risk; compact?
   };
 
   return (
-    <div className={cn("px-5", compact ? "py-3" : "py-4")}>
-      <div className="flex items-start gap-3">
-        {!compact && <AlertOctagon className={cn("mt-0.5 size-4 shrink-0", risk.level === "CRITICAL" ? "text-red-500" : "text-amber-500")} />}
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium">{risk.title}</span>
-            <Badge tone={level.tone}>{level.label}</Badge>
-            {risk.expectedGapDays > 0 && risk.level === "CRITICAL" && (
-              <Badge tone="red">
-                {risk.expectedGapDays} gap day{risk.expectedGapDays === 1 ? "" : "s"}
-              </Badge>
-            )}
-          </div>
-          <p className="mt-1 text-[13px] text-zinc-600">{risk.message}</p>
-          {!compact && <p className="mt-1 text-[13px] font-medium text-zinc-800">{risk.recommendation}</p>}
+    <div>
+      <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-neutral-50">
+        <span className={cn("size-2 shrink-0 rounded-full", DOT[risk.level])} />
+        <span className="min-w-0 flex-1 truncate text-sm">
+          <span className="font-medium text-neutral-900">{brand}</span>
+          {reason && <span className="text-neutral-500"> · {reason}</span>}
+        </span>
+        {risk.level === "CRITICAL" && risk.expectedGapDays > 0 && (
+          <span className="shrink-0 text-[13px] tabular-nums text-red-600">
+            {risk.expectedGapDays} gap day{risk.expectedGapDays === 1 ? "" : "s"}
+          </span>
+        )}
+        <ChevronDown className={cn("size-4 shrink-0 text-neutral-400 transition", open && "rotate-180")} />
+      </button>
+
+      {open && (
+        <div className="animate-in space-y-3 px-5 pb-4 pl-10">
+          <p className="text-[13px] leading-relaxed text-neutral-600">{risk.message}</p>
+          <p className="text-[13px] leading-relaxed text-neutral-900">{risk.recommendation}</p>
+
           {risk.candidates.length > 0 && (
-            <div className="mt-2.5 flex flex-wrap items-center gap-2">
-              <span className="text-xs text-zinc-500">Make backup:</span>
-              {risk.candidates.map((c) => (
-                <Button
-                  key={c.employeeId}
-                  size="xs"
-                  variant="secondary"
-                  disabled={pending}
-                  title={c.reason}
-                  onClick={() =>
-                    start(async () => {
-                      const r = await addBrandBackupAction(risk.brandId, c.employeeId);
-                      if (!r.ok) return toast({ tone: "error", title: "Could not add backup", body: r.error });
-                      toast({ tone: "success", title: `${c.name} is now a backup`, body: "The readiness check has been re-run." });
-                      router.refresh();
-                    })
-                  }
-                >
-                  <UserPlus className="size-3.5" />
-                  {c.name}
-                  <span className="font-normal text-zinc-400">{c.reason.split(",")[1]?.trim()}</span>
-                </Button>
-              ))}
+            <div>
+              <div className="mb-1.5 text-xs text-neutral-500">Make one of them the backup</div>
+              <div className="flex flex-wrap gap-2">
+                {risk.candidates.map((c) => (
+                  <Button
+                    key={c.employeeId}
+                    size="sm"
+                    variant="secondary"
+                    disabled={pending}
+                    title={c.reason}
+                    onClick={() =>
+                      start(async () => {
+                        const r = await addBrandBackupAction(risk.brandId, c.employeeId);
+                        if (!r.ok) return toast({ tone: "error", title: "Could not add backup", body: r.error });
+                        toast({ tone: "success", title: `${c.name} is now a backup`, body: "The readiness check has been re-run." });
+                        router.refresh();
+                      })
+                    }
+                  >
+                    <UserPlus className="size-3.5" strokeWidth={1.5} />
+                    {c.name}
+                  </Button>
+                ))}
+              </div>
             </div>
           )}
-          {explanation && (
-            <div className="animate-in mt-3 rounded-lg border border-indigo-100 bg-indigo-50/60 p-3 text-[13px] leading-relaxed text-zinc-700">
-              <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-indigo-600">
-                <Sparkles className="size-3" /> {explanation.source === "template" ? "Explanation" : "AI explanation"}
+
+          {explanation ? (
+            <div className="animate-in rounded-xl bg-neutral-50 p-3.5 text-[13px] leading-relaxed text-neutral-700">
+              <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-neutral-500">
+                <Sparkles className="size-3.5" strokeWidth={1.5} /> {explanation.source === "template" ? "Explanation" : "AI explanation"}
               </div>
               {explanation.text}
             </div>
+          ) : (
+            <Button size="sm" variant="ghost" onClick={explain} loading={explaining} className="-ml-3">
+              <Sparkles className="size-3.5" strokeWidth={1.5} /> Explain in plain words
+            </Button>
           )}
         </div>
-        {!compact && (
-          <Button size="xs" variant="ghost" onClick={explain} loading={explaining}>
-            <Sparkles className="size-3.5" /> Explain
-          </Button>
-        )}
-      </div>
+      )}
     </div>
   );
 }

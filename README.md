@@ -12,10 +12,10 @@ About 80% of brands are handled by one person, and many processes run 7 days a w
 
 ## Try it in two minutes
 
-1. **Overview**: the readiness check runs before any roster exists. It flags Urban Paws and Bloom Basket (one person, 7-day processes, no backup, 5 gap days each) and Glowleaf (approved leave, no backup). Click **Explain** for a plain-language reason. Click a name under **Make backup** and the risk disappears.
+1. **Overview**: the readiness check runs before any roster exists. It flags Urban Paws and Bloom Basket (one person, 7-day processes, no backup, 5 gap days each) and Glowleaf (approved leave, no backup). Click a brand to open it, then **Explain in plain words** for the reason. Click one of the suggested names to make them the backup, and the risk disappears.
 2. **Generate roster**: under a second. The result is 98.4% coverage, and the only errors left are exactly the 14 gap days the readiness check predicted.
-3. **Brand view, Zenfit Active**: Ravi is the only person on a 365-day brand. His weekly off is Saturday, not his preferred Sunday, because his backup Sneha works Mon to Sat. The heatmap shows those Saturdays in amber: covered by the backup.
-4. **Click an issue** (e.g. "Urban Paws short on Sun 10 Jan"), then **Fix options**: every option was applied to a copy of the roster and re-validated, so each one says what it fixes and what it would break.
+3. **Brand view, Zenfit Active**: Ravi is the only person on a 365-day brand. His weekly off is Saturday, not his preferred Sunday, because his backup Sneha works Mon to Sat. The coverage map shows those Saturdays in black: covered by the backup.
+4. **Click an issue** (e.g. "Urban Paws short on Sun 10 Jan"), then **Show fixes**: every option was applied to a copy of the roster and re-validated, so each one says what it fixes and what it would break.
 5. **What if**: pick Ravi's pending leave on 20 Jan, preview the impact, then **Approve + auto-fix**. Only that week changes.
 6. **Click any cell** to edit it. The issue list updates before you save.
 7. **Publish**: blocked while errors exist, unless you accept them with a written note. Everything is recorded in **Activity**.

@@ -36,13 +36,14 @@ export const useRoster = () => {
   return m;
 };
 
+// Calm palette: rest days are grey, only leave, comp-off and problems get colour.
 export const STATE_META: Record<DayState, { label: string; short: string; cell: string; chip: string }> = {
-  WORKING: { label: "Working", short: "", cell: "bg-white text-zinc-300", chip: "bg-white text-zinc-700 ring-zinc-200" },
-  WEEKLY_OFF: { label: "Weekly off", short: "WO", cell: "bg-sky-100 text-sky-800", chip: "bg-sky-50 text-sky-800 ring-sky-200" },
-  PUBLIC_HOLIDAY: { label: "Public holiday", short: "PH", cell: "bg-violet-100 text-violet-800", chip: "bg-violet-50 text-violet-800 ring-violet-200" },
-  LEAVE: { label: "Leave", short: "L", cell: "bg-amber-100 text-amber-900", chip: "bg-amber-50 text-amber-900 ring-amber-200" },
-  COMP_OFF: { label: "Comp-off", short: "CO", cell: "bg-teal-100 text-teal-800", chip: "bg-teal-50 text-teal-800 ring-teal-200" },
-  NON_OPERATING: { label: "Own processes closed", short: "", cell: "hatch text-zinc-400", chip: "bg-zinc-50 text-zinc-600 ring-zinc-200" },
+  WORKING: { label: "Working", short: "", cell: "bg-neutral-100", chip: "bg-white text-neutral-700 ring-neutral-200" },
+  WEEKLY_OFF: { label: "Weekly off", short: "Off", cell: "bg-white text-neutral-500 ring-1 ring-inset ring-neutral-200", chip: "bg-neutral-100 text-neutral-700 ring-neutral-200" },
+  PUBLIC_HOLIDAY: { label: "Public holiday", short: "H", cell: "bg-white text-neutral-400 ring-1 ring-inset ring-neutral-200", chip: "bg-neutral-100 text-neutral-700 ring-neutral-200" },
+  LEAVE: { label: "Leave", short: "L", cell: "bg-amber-100 text-amber-800", chip: "bg-amber-50 text-amber-800 ring-amber-200" },
+  COMP_OFF: { label: "Comp-off", short: "CO", cell: "bg-emerald-100 text-emerald-800", chip: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
+  NON_OPERATING: { label: "Own processes closed", short: "", cell: "hatch", chip: "bg-neutral-50 text-neutral-600 ring-neutral-200" },
 };
 
 export const STATE_ORDER: DayState[] = ["WORKING", "WEEKLY_OFF", "LEAVE", "COMP_OFF", "PUBLIC_HOLIDAY", "NON_OPERATING"];

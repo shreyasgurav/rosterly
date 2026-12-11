@@ -13,7 +13,7 @@ import type { EntryChange, ISODate, Issue, PlanningInput, RosterEntry } from "@/
 import type { LeaveRow, RosterRow } from "@/lib/repo";
 import { GenerateButton } from "../overview/client";
 import { useToast } from "../toast";
-import { Badge, Button, cn, Segmented, Select } from "../ui";
+import { Button, cn, Segmented, Select } from "../ui";
 import { CellEditor } from "./cell-editor";
 import { EmployeeView } from "./employee-view";
 import { CoverageHeatmap } from "./heatmap";
@@ -231,34 +231,34 @@ export function RosterWorkspace({ input, roster, leaves }: { input: PlanningInpu
   return (
     <RosterCtx.Provider value={model}>
       <div className="flex h-screen flex-col">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-white px-6 py-3">
-          <div className="flex items-center gap-3">
-            <h1 className="text-lg font-semibold tracking-tight">{formatMonth(roster.month)} roster</h1>
-            {roster.status === "PUBLISHED" ? (
-              <Badge tone={roster.hasUnpublishedChanges ? "amber" : "green"}>
-                Published v{roster.publishedVersion}
-                {roster.hasUnpublishedChanges && ", changed since"}
-              </Badge>
-            ) : (
-              <Badge tone="gray">Draft</Badge>
-            )}
-            <Badge tone={errors ? "red" : "green"}>{errors ? `${errors} errors` : "No errors"}</Badge>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 bg-white px-6 py-4">
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight text-neutral-900">Roster</h1>
+            <div className="mt-0.5 flex items-center gap-2 text-[13px] text-neutral-500">
+              <span>{formatMonth(roster.month)}</span>
+              <span className="text-neutral-300">·</span>
+              <span>
+                {roster.status === "PUBLISHED" ? `Published v${roster.publishedVersion}${roster.hasUnpublishedChanges ? ", edited since" : ""}` : "Draft"}
+              </span>
+              <span className="text-neutral-300">·</span>
+              <span className={errors ? "text-red-600" : "text-emerald-600"}>{errors ? `${errors} problem${errors === 1 ? "" : "s"}` : "No problems"}</span>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="secondary" onClick={() => setSimOpen(true)}>
-              <FlaskConical className="size-4" /> What if
-              {pendingLeaves.length > 0 && <span className="rounded-full bg-indigo-600 px-1.5 text-[10px] text-white">{pendingLeaves.length}</span>}
+              <FlaskConical className="size-4" strokeWidth={1.5} /> What if
+              {pendingLeaves.length > 0 && <span className="rounded-full bg-neutral-900 px-1.5 text-[10px] leading-4 text-white">{pendingLeaves.length}</span>}
             </Button>
             <GenerateButton month={roster.month} label="Regenerate" variant="secondary" lockedCount={locked} revision={roster.revision} />
             <ExportMenu month={roster.month} />
             <Button variant="primary" onClick={() => setPublishOpen(true)}>
-              <Send className="size-4" /> {roster.status === "PUBLISHED" ? "Republish" : "Publish"}
+              <Send className="size-4" strokeWidth={1.5} /> {roster.status === "PUBLISHED" ? "Republish" : "Publish"}
             </Button>
           </div>
         </header>
 
         {(completed.added > 0 || roster.hasUnpublishedChanges) && (
-          <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-6 py-2 text-[13px] text-amber-900">
+          <div className="flex items-center gap-2 border-b border-amber-100 bg-amber-50/60 px-6 py-2 text-[13px] text-amber-800">
             <Info className="size-4" />
             {completed.added > 0
               ? `Setup changed since this roster was generated (${completed.added} new cells filled with defaults). Regenerate to plan them, locked cells are kept.`
@@ -266,7 +266,7 @@ export function RosterWorkspace({ input, roster, leaves }: { input: PlanningInpu
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-white px-6 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 bg-white px-6 py-3">
           <div className="flex items-center gap-3">
             <Segmented
               value={view}
@@ -334,7 +334,7 @@ export function RosterWorkspace({ input, roster, leaves }: { input: PlanningInpu
         </div>
 
         <div className="flex min-h-0 flex-1">
-          <div className={cn("min-w-0 flex-1 overflow-auto bg-white", view !== "company" && "bg-zinc-50 p-5")}>{body}</div>
+          <div className={cn("min-w-0 flex-1 overflow-auto bg-white", view !== "company" && "bg-neutral-50 p-6")}>{body}</div>
           <IssuesPanel scoped={scoped} scopeLabel={scopeLabel} />
         </div>
       </div>
@@ -374,8 +374,8 @@ function useApplyRef(fn: RosterModel["apply"]) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
-      <div className="border-b border-zinc-100 px-4 py-2.5 text-[13px] font-semibold">{title}</div>
+    <section className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white">
+      <div className="px-4 pb-1 pt-4 text-sm font-semibold text-neutral-900">{title}</div>
       {children}
     </section>
   );
@@ -385,18 +385,18 @@ function ExportMenu({ month }: { month: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
-      <Button variant="secondary" onClick={() => setOpen((v) => !v)}>
-        <Download className="size-4" /> Export
+      <Button variant="secondary" onClick={() => setOpen((v) => !v)} aria-label="Export">
+        <Download className="size-4" strokeWidth={1.5} />
       </Button>
       {open && (
-        <div className="absolute right-0 z-30 mt-1 w-56 rounded-lg bg-white p-1 shadow-xl ring-1 ring-zinc-200" onMouseLeave={() => setOpen(false)}>
-          <a className="block rounded-md px-3 py-2 text-[13px] hover:bg-zinc-50" href={`/api/export?month=${month}&format=grid`}>
+        <div className="absolute right-0 z-30 mt-1 w-60 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg" onMouseLeave={() => setOpen(false)}>
+          <a className="block rounded-lg px-3 py-2 text-[13px] hover:bg-neutral-50" href={`/api/export?month=${month}&format=grid`}>
             <div className="font-medium">CSV, grid</div>
-            <div className="text-xs text-zinc-500">People x days, opens in Excel</div>
+            <div className="text-xs text-neutral-500">People x days, opens in Excel</div>
           </a>
-          <a className="block rounded-md px-3 py-2 text-[13px] hover:bg-zinc-50" href={`/api/export?month=${month}&format=long`}>
+          <a className="block rounded-lg px-3 py-2 text-[13px] hover:bg-neutral-50" href={`/api/export?month=${month}&format=long`}>
             <div className="font-medium">CSV, one row per day</div>
-            <div className="text-xs text-zinc-500">With cover duty spelled out</div>
+            <div className="text-xs text-neutral-500">With cover duty spelled out</div>
           </a>
         </div>
       )}

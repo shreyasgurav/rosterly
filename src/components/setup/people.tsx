@@ -22,8 +22,8 @@ export function PeopleTab({ people, pods }: { people: PersonRow[]; pods: Pod[] }
 
   return (
     <Card>
-      <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-3">
-        <div className="text-sm text-zinc-600">
+      <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-3">
+        <div className="text-sm text-neutral-600">
           {people.length} people · {people.filter((p) => p.owns.length === 1).length} own exactly one brand
         </div>
         <Button
@@ -37,7 +37,7 @@ export function PeopleTab({ people, pods }: { people: PersonRow[]; pods: Pod[] }
       <div className="overflow-x-auto">
         <table className="w-full text-[13px]">
           <thead>
-            <tr className="border-b border-zinc-100 text-left text-xs text-zinc-500">
+            <tr className="border-b border-neutral-100 text-left text-xs text-neutral-500">
               <th className="px-5 py-2 font-medium">Person</th>
               <th className="py-2 font-medium">Pod</th>
               <th className="py-2 font-medium">Primary on</th>
@@ -47,22 +47,22 @@ export function PeopleTab({ people, pods }: { people: PersonRow[]; pods: Pod[] }
               <th className="px-5 py-2" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-100">
+          <tbody className="divide-y divide-neutral-100">
             {people.map((p) => (
               <tr key={p.id} className={p.active ? "" : "opacity-50"}>
                 <td className="px-5 py-2">
                   <div className="font-medium">
                     {p.name} {p.isLead && <Badge tone="gray">Lead</Badge>} {!p.active && <Badge tone="gray">Inactive</Badge>}
                   </div>
-                  <div className="text-xs text-zinc-400">{p.code}</div>
+                  <div className="text-xs text-neutral-400">{p.code}</div>
                 </td>
                 <td>{podName(p.podId)}</td>
-                <td className="max-w-56 text-zinc-700">{p.owns.join(", ") || <span className="text-zinc-400">Floater</span>}</td>
-                <td className="max-w-48 text-zinc-500">{p.backs.join(", ") || "-"}</td>
-                <td className="text-xs text-zinc-500">
+                <td className="max-w-56 text-neutral-700">{p.owns.join(", ") || <span className="text-neutral-400">Floater</span>}</td>
+                <td className="max-w-48 text-neutral-500">{p.backs.join(", ") || "-"}</td>
+                <td className="text-xs text-neutral-500">
                   {p.weeklyOffsPerWeek} off/wk · max {p.maxConsecutiveWorkDays} in a row
                 </td>
-                <td className="text-xs">{p.preferredOffWeekdays.map((d) => WEEKDAY_SHORT[d]).join(", ") || <span className="text-zinc-400">None</span>}</td>
+                <td className="text-xs">{p.preferredOffWeekdays.map((d) => WEEKDAY_SHORT[d]).join(", ") || <span className="text-neutral-400">None</span>}</td>
                 <td className="px-5 text-right">
                   <Button size="xs" variant="ghost" onClick={() => setEditing(p)} aria-label="Edit">
                     <Pencil className="size-3.5" />
@@ -159,7 +159,7 @@ export function PeopleTab({ people, pods }: { people: PersonRow[]; pods: Pod[] }
           </>
         }
       >
-        <p className="text-sm text-zinc-600">
+        <p className="text-sm text-neutral-600">
           {confirm?.owns.length ? `They are the primary on ${confirm.owns.join(", ")}. Those processes will need a new owner.` : "They have no primary assignments."}
         </p>
       </Modal>

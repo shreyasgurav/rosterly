@@ -57,11 +57,11 @@ export function PublishDialog({ open, onClose, revision, nextVersion }: { open: 
     >
       {errors.length === 0 ? (
         <p className="text-sm text-emerald-700">
-          No hard-rule violations. {warnings > 0 && <span className="text-zinc-600">{warnings} warning(s) about preferences and fairness remain, which is allowed.</span>}
+          No hard-rule violations. {warnings > 0 && <span className="text-neutral-600">{warnings} warning(s) about preferences and fairness remain, which is allowed.</span>}
         </p>
       ) : (
         <div className="space-y-3">
-          <div className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+          <div className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
             <div className="font-medium">{errors.length} unresolved error(s)</div>
             <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
               {errors.slice(0, 6).map((e) => (
@@ -79,7 +79,7 @@ export function PublishDialog({ open, onClose, revision, nextVersion }: { open: 
               onChange={(e) => setNote(e.target.value)}
             />
           )}
-          <p className="text-xs text-zinc-500">The note is stored with the published version and shown in Activity.</p>
+          <p className="text-xs text-neutral-500">The note is stored with the published version and shown in Activity.</p>
         </div>
       )}
     </Modal>

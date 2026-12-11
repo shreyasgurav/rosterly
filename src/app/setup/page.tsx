@@ -75,12 +75,12 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   return (
     <div className="pb-12">
       <PageHeader title="Setup" subtitle="Everything the roster is built from. Changes here need no code and show up in the readiness check straight away." />
-      <div className="mb-5 flex gap-1 border-b border-zinc-200 px-8">
+      <div className="mb-5 flex gap-1 border-b border-neutral-200 px-8">
         {TABS.map((t) => (
           <Link
             key={t.id}
             href={`/setup?month=${month}&tab=${t.id}`}
-            className={`-mb-px border-b-2 px-3 pb-2.5 text-[13px] font-medium ${tab === t.id ? "border-indigo-600 text-indigo-700" : "border-transparent text-zinc-500 hover:text-zinc-800"}`}
+            className={`-mb-px border-b-2 px-3 pb-2.5 text-[13px] font-medium ${tab === t.id ? "border-neutral-900 text-neutral-900" : "border-transparent text-neutral-500 hover:text-neutral-800"}`}
           >
             {t.label}
             {t.id === "leaves" && input.allLeaves.some((l) => l.status === "PENDING") && (
@@ -95,7 +95,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         {tab === "pods" && <PodsTab pods={podRows} people={people} />}
         {tab === "leaves" && (
           <>
-            <p className="mb-3 text-sm text-zinc-500">Leave overlapping {formatMonth(month)}.</p>
+            <p className="mb-3 text-sm text-neutral-500">Leave overlapping {formatMonth(month)}.</p>
             <LeavesTab month={month} leaves={input.allLeaves} people={people} hasRoster={rosterCount > 0} />
           </>
         )}

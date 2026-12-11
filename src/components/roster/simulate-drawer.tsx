@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CircleAlert, CircleCheck, FlaskConical, Wand2 } from "lucide-react";
+import { ArrowRight, CircleCheck, FlaskConical, Wand2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { approveLeaveAction } from "@/app/actions";
@@ -97,7 +97,7 @@ export function SimulateDrawer({
       onClose={onClose}
       title={
         <span className="inline-flex items-center gap-2">
-          <FlaskConical className="size-4 text-indigo-600" /> What if someone is unavailable?
+          <FlaskConical className="size-4 text-neutral-900" /> What if someone is unavailable?
         </span>
       }
       subtitle="Tries the change on a copy of the roster. Nothing is saved until you approve."
@@ -122,7 +122,7 @@ export function SimulateDrawer({
       <div className="space-y-5">
         {pendingLeaves.length > 0 && (
           <div>
-            <div className="mb-1.5 text-xs font-medium text-zinc-500">Pending requests this month</div>
+            <div className="mb-1.5 text-xs font-medium text-neutral-500">Pending requests this month</div>
             <div className="flex flex-wrap gap-1.5">
               {pendingLeaves.map((l) => (
                 <button
@@ -130,11 +130,11 @@ export function SimulateDrawer({
                   onClick={() => load(l)}
                   className={cn(
                     "rounded-lg border px-2.5 py-1.5 text-left text-xs transition",
-                    leaveId === l.id ? "border-indigo-400 bg-indigo-50" : "border-zinc-200 hover:bg-zinc-50",
+                    leaveId === l.id ? "border-neutral-200 bg-neutral-100" : "border-neutral-200 hover:bg-neutral-50",
                   )}
                 >
                   <div className="font-medium">{m.ctx.employee.get(l.employeeId)?.name}</div>
-                  <div className="text-zinc-500">
+                  <div className="text-neutral-500">
                     {formatDateList([l.startDate, l.endDate].filter((d, i, a) => a.indexOf(d) === i))} · {l.type.toLowerCase().replace("_", "-")}
                   </div>
                 </button>
@@ -203,44 +203,44 @@ function ImpactView({ result, chosen, setChosen }: { result: ImpactResult; chose
       </div>
 
       {errorsNew.length === 0 ? (
-        <div className="flex gap-2 rounded-lg bg-emerald-50 p-3 text-[13px] text-emerald-800">
+        <div className="flex gap-2 rounded-xl bg-emerald-50 p-3 text-[13px] text-emerald-800">
           <CircleCheck className="mt-0.5 size-4 shrink-0" /> Safe to approve. This creates no new errors.
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500">What breaks</div>
+          <div className="text-xs text-neutral-400">What breaks</div>
           {errorsNew.map((i) => (
-            <div key={i.id} className="rounded-lg border border-red-200 bg-red-50/40 p-3">
+            <div key={i.id} className="rounded-xl border border-neutral-200/80 p-3.5">
               <div className="flex gap-2">
-                <CircleAlert className="mt-0.5 size-4 shrink-0 text-red-500" />
+                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-red-500" />
                 <div>
-                  <div className="text-[13px] font-medium">{i.title}</div>
-                  <div className="text-xs text-zinc-600">{i.message}</div>
+                  <div className="text-[13px] font-medium text-neutral-900">{i.title}</div>
+                  <div className="text-xs text-neutral-500">{i.message}</div>
                 </div>
               </div>
               {(result.suggestions[i.id] ?? []).length > 0 && (
                 <div className="mt-2.5 space-y-1.5 pl-6">
-                  <div className="text-[11px] font-medium text-zinc-500">Pick a fix</div>
+                  <div className="text-[11px] font-medium text-neutral-500">Pick a fix</div>
                   {result.suggestions[i.id].filter((s) => s.changes.length > 0).map((s) => (
-                    <label key={s.id} className={cn("flex cursor-pointer gap-2 rounded-md border bg-white p-2 text-xs", chosen[i.id] === s.id ? "border-indigo-400 ring-2 ring-indigo-100" : "border-zinc-200")}>
+                    <label key={s.id} className={cn("flex cursor-pointer gap-2 rounded-md border bg-white p-2 text-xs", chosen[i.id] === s.id ? "border-neutral-200 ring-2 ring-neutral-300" : "border-neutral-200")}>
                       <input
                         type="radio"
                         name={i.id}
-                        className="mt-0.5 accent-indigo-600"
+                        className="mt-0.5 accent-neutral-900"
                         checked={chosen[i.id] === s.id}
                         onChange={() => setChosen({ ...chosen, [i.id]: s.id })}
                       />
                       <div className="min-w-0">
                         <div className="font-medium">{s.title}</div>
-                        <div className="text-zinc-500">{s.detail}</div>
+                        <div className="text-neutral-500">{s.detail}</div>
                         <div className="mt-1 flex flex-wrap gap-1">
-                          {s.resolves && <Badge tone="green">Closes gap</Badge>}
+                          {s.resolves && <Badge tone="green">Fixes it</Badge>}
                           {s.newIssues.map((n) => (
                             <Badge key={n.id} tone={n.severity === "ERROR" ? "red" : "amber"}>
                               {n.title}
                             </Badge>
                           ))}
-                          {!s.auto && <Badge tone="violet">Manager decision</Badge>}
+                          {!s.auto && <Badge tone="gray">Your call</Badge>}
                         </div>
                       </div>
                     </label>
@@ -256,15 +256,15 @@ function ImpactView({ result, chosen, setChosen }: { result: ImpactResult; chose
         <div className="text-xs text-emerald-700">Also resolves: {result.resolvedIssues.map((i) => i.title).join("; ")}</div>
       )}
 
-      <div className="rounded-lg border border-zinc-200 p-3">
+      <div className="rounded-xl border border-neutral-200/80 p-3">
         <div className="flex items-center gap-2 text-[13px] font-medium">
-          <Wand2 className="size-4 text-indigo-600" /> Auto-fix plan
-          <span className="text-xs font-normal text-zinc-500">only touches the affected week, never locked cells</span>
+          <Wand2 className="size-4 text-neutral-900" /> Auto-fix plan
+          <span className="text-xs font-normal text-neutral-500">only touches the affected week, never locked cells</span>
         </div>
         {result.autoRepair.steps.length === 0 ? (
-          <p className="mt-1.5 text-xs text-zinc-600">No automatic fix is available. Pick a fix above or approve and decide later.</p>
+          <p className="mt-1.5 text-xs text-neutral-600">No automatic fix is available. Pick a fix above or approve and decide later.</p>
         ) : (
-          <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-xs text-zinc-700">
+          <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-xs text-neutral-700">
             {result.autoRepair.steps.map((s, idx) => (
               <li key={idx}>{s}</li>
             ))}
@@ -274,21 +274,21 @@ function ImpactView({ result, chosen, setChosen }: { result: ImpactResult; chose
           <p className="mt-2 text-xs text-red-600">Still open after auto-fix: {result.autoRepair.remaining.map((i) => i.title).join("; ")}</p>
         )}
         {result.affectedEmployees.length > 0 && (
-          <p className="mt-2 text-[11px] text-zinc-500">
+          <p className="mt-2 text-[11px] text-neutral-500">
             People affected: {result.affectedEmployees.map((id) => ctx.employee.get(id)?.name).join(", ")} · dates {formatDateList(result.affectedDates)}
           </p>
         )}
       </div>
-      <p className="text-[11px] text-zinc-400">Simulated on {formatDay(result.affectedDates[0] ?? ctx.days[0])} onwards with the same engine that validates the roster.</p>
+      <p className="text-[11px] text-neutral-400">Simulated on {formatDay(result.affectedDates[0] ?? ctx.days[0])} onwards with the same engine that validates the roster.</p>
     </div>
   );
 }
 
 function Box({ label, value, bad, good }: { label: string; value: number; bad?: boolean; good?: boolean }) {
   return (
-    <div className="rounded-lg bg-zinc-50 py-2">
+    <div className="rounded-xl bg-neutral-50 py-3">
       <div className={cn("text-xl font-semibold tabular-nums", bad && "text-red-600", good && "text-emerald-600")}>{value}</div>
-      <div className="text-[11px] text-zinc-500">{label}</div>
+      <div className="text-[11px] text-neutral-500">{label}</div>
     </div>
   );
 }

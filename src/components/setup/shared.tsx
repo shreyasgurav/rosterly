@@ -45,7 +45,7 @@ export function WeekdayPicker({ value, onChange }: { value: number[]; onChange: 
             onClick={() => onChange(on ? value.filter((d) => d !== i) : [...value, i].sort())}
             className={cn(
               "h-8 w-10 rounded-md text-xs font-medium ring-1 ring-inset transition",
-              on ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-zinc-600 ring-zinc-200 hover:bg-zinc-50",
+              on ? "bg-neutral-900 text-white ring-neutral-900" : "bg-white text-neutral-600 ring-neutral-200 hover:bg-neutral-50",
             )}
           >
             {w}
@@ -75,11 +75,11 @@ export function PeoplePicker({
     [people, q],
   );
   return (
-    <div className="rounded-lg border border-zinc-200">
-      <div className="flex items-center gap-2 border-b border-zinc-100 px-2.5">
-        <Search className="size-3.5 text-zinc-400" />
+    <div className="rounded-lg border border-neutral-200">
+      <div className="flex items-center gap-2 border-b border-neutral-100 px-2.5">
+        <Search className="size-3.5 text-neutral-400" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people or pods" className="h-8 flex-1 bg-transparent text-[13px] outline-none" />
-        {value.length > 0 && <span className="text-[11px] text-zinc-500">{value.length} selected</span>}
+        {value.length > 0 && <span className="text-[11px] text-neutral-500">{value.length} selected</span>}
       </div>
       <div className={cn("overflow-y-auto p-1", height)}>
         {list.map((p) => {
@@ -88,17 +88,17 @@ export function PeoplePicker({
           return (
             <label
               key={p.id}
-              className={cn("flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-[13px] hover:bg-zinc-50", off && "cursor-not-allowed opacity-40")}
+              className={cn("flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-[13px] hover:bg-neutral-50", off && "cursor-not-allowed opacity-40")}
             >
               <input
                 type="checkbox"
-                className="accent-indigo-600"
+                className="accent-neutral-900"
                 checked={on}
                 disabled={off}
                 onChange={() => onChange(on ? value.filter((v) => v !== p.id) : [...value, p.id])}
               />
               <span className="flex-1">{p.name}</span>
-              <span className="text-[11px] text-zinc-400">{p.podName}</span>
+              <span className="text-[11px] text-neutral-400">{p.podName}</span>
             </label>
           );
         })}

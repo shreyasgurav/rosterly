@@ -40,7 +40,7 @@ export function PodsTab({ pods, people }: { pods: { id: string; name: string; le
             <div className="flex items-start justify-between">
               <div>
                 <div className="font-semibold">{p.name}</div>
-                <div className="text-xs text-zinc-500">
+                <div className="text-xs text-neutral-500">
                   Lead: {p.leadId ? name(p.leadId) : <span className="text-amber-600">not set</span>} · {p.brands} brands
                 </div>
               </div>
@@ -112,7 +112,7 @@ export function PodsTab({ pods, people }: { pods: { id: string; name: string; le
           </>
         }
       >
-        <p className="text-sm text-zinc-600">This does not change any roster.</p>
+        <p className="text-sm text-neutral-600">This does not change any roster.</p>
       </Modal>
     </div>
   );
@@ -126,7 +126,7 @@ export function HolidaysTab({ holidays }: { holidays: { id: string; date: string
   const { pending, run } = useAction();
   return (
     <Card>
-      <div className="flex flex-wrap items-end gap-3 border-b border-zinc-100 px-5 py-4">
+      <div className="flex flex-wrap items-end gap-3 border-b border-neutral-100 px-5 py-4">
         <Field label="Date">
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
@@ -136,12 +136,12 @@ export function HolidaysTab({ holidays }: { holidays: { id: string; date: string
         <Button variant="primary" loading={pending} disabled={!date || name.length < 2} onClick={() => run(() => saveHolidayAction({ date, name }), "Holiday saved", () => { setDate(""); setName(""); })}>
           <Plus className="size-4" /> Add holiday
         </Button>
-        <p className="ml-auto max-w-sm text-xs text-zinc-500">
+        <p className="ml-auto max-w-sm text-xs text-neutral-500">
           Processes that close on holidays stop needing cover. People whose processes all close get the day as a public holiday; 365-day processes keep running and the people who work earn a comp-off.
         </p>
       </div>
       <table className="w-full text-[13px]">
-        <tbody className="divide-y divide-zinc-100">
+        <tbody className="divide-y divide-neutral-100">
           {holidays.map((h) => (
             <tr key={h.id}>
               <td className="w-48 px-5 py-2 tabular-nums">{formatDay(h.date)} {h.date.slice(0, 4)}</td>
@@ -169,8 +169,8 @@ export function LeavesTab({ month, leaves, people, hasRoster }: { month: string;
   const name = (id: string) => people.find((p) => p.id === id)?.name ?? id;
   return (
     <Card>
-      <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-3">
-        <p className="max-w-2xl text-[13px] text-zinc-600">
+      <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-3">
+        <p className="max-w-2xl text-[13px] text-neutral-600">
           {hasRoster
             ? "A roster exists for this month, so approving goes through the impact preview: you see which brands go short and how to cover them before anything changes."
             : "No roster yet for this month. Approved leave will be planned around when you generate."}
@@ -185,7 +185,7 @@ export function LeavesTab({ month, leaves, people, hasRoster }: { month: string;
       </div>
       <table className="w-full text-[13px]">
         <thead>
-          <tr className="border-b border-zinc-100 text-left text-xs text-zinc-500">
+          <tr className="border-b border-neutral-100 text-left text-xs text-neutral-500">
             <th className="px-5 py-2 font-medium">Person</th>
             <th className="py-2 font-medium">Dates</th>
             <th className="py-2 font-medium">Type</th>
@@ -193,10 +193,10 @@ export function LeavesTab({ month, leaves, people, hasRoster }: { month: string;
             <th className="px-5 py-2" />
           </tr>
         </thead>
-        <tbody className="divide-y divide-zinc-100">
+        <tbody className="divide-y divide-neutral-100">
           {leaves.length === 0 && (
             <tr>
-              <td colSpan={5} className="px-5 py-8 text-center text-zinc-500">
+              <td colSpan={5} className="px-5 py-8 text-center text-neutral-500">
                 No leave in this month.
               </td>
             </tr>
@@ -205,7 +205,7 @@ export function LeavesTab({ month, leaves, people, hasRoster }: { month: string;
             <tr key={l.id}>
               <td className="px-5 py-2 font-medium">{name(l.employeeId)}</td>
               <td className="tabular-nums">{formatDateList([l.startDate, l.endDate].filter((d, i, a) => a.indexOf(d) === i)).replace(", ", " to ")}</td>
-              <td className="text-zinc-600">{l.type === "COMP_OFF" ? "Comp-off" : l.type === "SICK" ? "Sick" : "Planned"}</td>
+              <td className="text-neutral-600">{l.type === "COMP_OFF" ? "Comp-off" : l.type === "SICK" ? "Sick" : "Planned"}</td>
               <td>
                 <Badge tone={STATUS_TONE[l.status]}>{l.status.toLowerCase()}</Badge>
               </td>
@@ -215,7 +215,7 @@ export function LeavesTab({ month, leaves, people, hasRoster }: { month: string;
                     {hasRoster ? (
                       <Link
                         href={`/roster?month=${month}&simulate=${l.id}`}
-                        className="inline-flex h-7 items-center gap-1 rounded-lg bg-indigo-600 px-2 text-xs font-medium text-white hover:bg-indigo-500"
+                        className="inline-flex h-7 items-center gap-1 rounded-lg bg-neutral-900 px-2 text-xs font-medium text-white hover:bg-neutral-800"
                       >
                         <FlaskConical className="size-3.5" /> Review impact
                       </Link>

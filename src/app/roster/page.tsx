@@ -16,17 +16,17 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
     const report = checkFeasibility(input);
     return (
       <div>
-        <PageHeader title={`${formatMonth(month)} roster`} subtitle="No roster for this month yet." />
+        <PageHeader title="Roster" subtitle={`${formatMonth(month)} · not generated yet`} />
         <div className="px-8">
           <Card>
             <Empty
-              icon={<CalendarPlus className="size-5" />}
+              icon={<CalendarPlus className="size-5" strokeWidth={1.5} />}
               title="Generate this month's roster"
               action={<GenerateButton month={month} />}
             >
               {report.summary.critical > 0
-                ? `The readiness check found ${report.summary.critical} structural risk(s), about ${report.summary.expectedGapDays} gap days. You can generate now and handle them in the roster, or fix them first on the Overview page.`
-                : "The readiness check found no structural risks. Every brand can be covered."}
+                ? `${report.summary.critical} brand${report.summary.critical === 1 ? "" : "s"} cannot be fully covered (about ${report.summary.expectedGapDays} gap days). Generate now and handle them here, or fix them first on the Overview page.`
+                : "Every brand can be fully covered this month."}
             </Empty>
           </Card>
         </div>
