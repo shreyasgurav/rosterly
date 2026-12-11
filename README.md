@@ -1,4 +1,4 @@
-# Coverline
+# Rosterly
 
 A browser-based roster tool for an operations team that runs support and operations (CS, ACC, NDR, Retention, Order Support) for D2C brands. A manager can plan, generate, check, edit and publish a monthly roster across pods, brands and processes, and handle late changes like leave without rebuilding the month.
 

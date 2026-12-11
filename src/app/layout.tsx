@@ -9,7 +9,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Coverline",
+  title: "Rosterly",
   description: "Monthly roster planning, coverage checks and conflict handling for brand support teams.",
 };
 
