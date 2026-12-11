@@ -127,7 +127,7 @@ prisma/            schema, migrations, seed script
 
 More detail on the algorithm: [docs/ENGINE.md](docs/ENGINE.md).
 
-## How the engine works, briefly
+## How the engine works in short
 
 1. **Readiness check.** Per process and week: `need = sum of minStaff on operating days`, `supply = available primary days - weekly offs that must land on an operating day`. A weekly off is free only if it can fall on a day the process is closed. A 7-day process has no closed day, so every weekly off of its only person is a guaranteed gap.
 2. **Base states.** Approved leave, comp-off, holidays and days when all of a person's processes are closed are fixed. Locked cells are kept.

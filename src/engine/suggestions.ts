@@ -260,7 +260,7 @@ function coverageCandidates(ctx: Context, entries: EntryMap, issue: Issue, autoO
       kind: "POD_BORROW",
       key: `POD_BORROW:${h}`,
       title: `Borrow ${name(h)}${lead ? " (pod lead)" : ""} for ${brandName}`,
-      detail: `${name(h)} is working on ${formatDay(date)} and is not a designated backup, so brief them first.`,
+      detail: `${name(h)} is working on ${formatDay(date)} and is not a designated backup, so tell them first.`,
       changes: [{ employeeId: h, date, state: "WORKING", covers: withCover(e, gapProcs) }],
     });
   }

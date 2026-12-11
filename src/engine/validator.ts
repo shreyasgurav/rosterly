@@ -373,7 +373,7 @@ export const RULES: Rule[] = [
           rule: "BORROWED_COVER",
           severity: "WARNING",
           title: `${v.name(entry.employeeId)} borrowed for ${brandNames.join(", ")}`,
-          message: `${v.name(entry.employeeId)} covers ${brandNames.join(", ")} on ${formatDay(entry.date)} without being a designated backup. Make sure they are briefed.`,
+          message: `${v.name(entry.employeeId)} covers ${brandNames.join(", ")} on ${formatDay(entry.date)} without being a designated backup. Make sure they know about it.`,
           date: entry.date,
           employeeIds: [entry.employeeId],
         });
