@@ -1,0 +1,202 @@
+// Smart Roster data model.
+// Everything a manager configures (pods, people, brands, processes, calendars,
+// assignments, holidays, leave, date rules) is data, so nothing needs a code change.
+// Issues are NOT stored: they are recomputed from the roster every time.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Pod {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  leadId    String?    @unique
+  lead      Employee?  @relation("PodLead", fields: [leadId], references: [id], onDelete: SetNull)
+  members   Employee[] @relation("PodMembers")
+  createdAt DateTime   @default(now())
+}
+
+model Employee {
+  id                     String        @id @default(cuid())
+  code                   String        @unique
+  name                   String
+  podId                  String?
+  pod                    Pod?          @relation("PodMembers", fields: [podId], references: [id], onDelete: SetNull)
+  leads                  Pod?          @relation("PodLead")
+  weeklyOffsPerWeek      Int           @default(1)
+  maxConsecutiveWorkDays Int           @default(6)
+  /// Soft preference. 0 = Monday ... 6 = Sunday.
+  preferredOffWeekdays   Int[]         @default([])
+  active                 Boolean       @default(true)
+  assignments            Assignment[]
+  leaves                 Leave[]
+  entries                RosterEntry[]
+  createdAt              DateTime      @default(now())
+}
+
+model Brand {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  active    Boolean   @default(true)
+  processes Process[]
+  createdAt DateTime  @default(now())
+}
+
+/// A process has an OPERATING CALENDAR (when the client needs it covered).
+/// The three client patterns are presets of operatingWeekdays + operatesOnHolidays.
+model Process {
+  id                 String           @id @default(cuid())
+  brandId            String
+  brand              Brand            @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  name               String
+  /// 0 = Monday ... 6 = Sunday
+  operatingWeekdays  Int[]
+  operatesOnHolidays Boolean
+  minStaff           Int              @default(1)
+  active             Boolean          @default(true)
+  assignments        Assignment[]
+  dayRules           ProcessDayRule[]
+  createdAt          DateTime         @default(now())
+
+  @@unique([brandId, name])
+}
+
+/// One-off override for a single date: a sale day needing 2 people, an audit day closed.
+model ProcessDayRule {
+  id        String   @id @default(cuid())
+  processId String
+  process   Process  @relation(fields: [processId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  operates  Boolean?
+  minStaff  Int?
+  note      String?
+
+  @@unique([processId, date])
+}
+
+enum AssignmentRole {
+  PRIMARY
+  BACKUP
+}
+
+/// Who works on what. PRIMARY counts whenever the person works.
+/// BACKUP counts only on days the roster explicitly lists them as cover.
+model Assignment {
+  id         String         @id @default(cuid())
+  employeeId String
+  employee   Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  processId  String
+  process    Process        @relation(fields: [processId], references: [id], onDelete: Cascade)
+  role       AssignmentRole
+
+  @@unique([employeeId, processId])
+  @@index([processId])
+}
+
+model Holiday {
+  id   String   @id @default(cuid())
+  date DateTime @unique @db.Date
+  name String
+}
+
+enum LeaveType {
+  PLANNED
+  SICK
+  COMP_OFF
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Leave {
+  id         String      @id @default(cuid())
+  employeeId String
+  employee   Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  startDate  DateTime    @db.Date
+  endDate    DateTime    @db.Date
+  type       LeaveType
+  status     LeaveStatus @default(PENDING)
+  note       String?
+  createdAt  DateTime    @default(now())
+  decidedAt  DateTime?
+
+  @@index([employeeId, startDate])
+}
+
+enum RosterStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// One roster per month. `revision` changes on every write (optimistic locking);
+/// `publishedVersion` changes only when the manager publishes.
+model Roster {
+  id                    String        @id @default(cuid())
+  month                 String        @unique
+  status                RosterStatus  @default(DRAFT)
+  revision              Int           @default(1)
+  publishedVersion      Int           @default(0)
+  hasUnpublishedChanges Boolean       @default(false)
+  generatedAt           DateTime      @default(now())
+  publishedAt           DateTime?
+  publishNote           String?
+  entries               RosterEntry[]
+  changes               ChangeLog[]
+}
+
+enum DayState {
+  WORKING
+  WEEKLY_OFF
+  PUBLIC_HOLIDAY
+  LEAVE
+  COMP_OFF
+  NON_OPERATING
+}
+
+enum EntrySource {
+  GENERATED
+  MANUAL
+  REPAIR
+}
+
+model RosterEntry {
+  id         String      @id @default(cuid())
+  rosterId   String
+  roster     Roster      @relation(fields: [rosterId], references: [id], onDelete: Cascade)
+  employeeId String
+  employee   Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date       DateTime    @db.Date
+  state      DayState
+  /// Process ids this person covers today on top of their own work.
+  covers     String[]    @default([])
+  locked     Boolean     @default(false)
+  source     EntrySource @default(GENERATED)
+
+  @@unique([rosterId, employeeId, date])
+  @@index([rosterId, date])
+}
+
+/// Audit trail: every generate, edit, leave approval and publish.
+model ChangeLog {
+  id           String   @id @default(cuid())
+  rosterId     String
+  roster       Roster   @relation(fields: [rosterId], references: [id], onDelete: Cascade)
+  revision     Int
+  kind         String
+  summary      String
+  detail       Json?
+  errorsBefore Int?
+  errorsAfter  Int?
+  createdAt    DateTime @default(now())
+
+  @@index([rosterId, createdAt])
+}
