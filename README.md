@@ -1,8 +1,8 @@
-# Smart Roster
+# Coverline
 
 A browser-based roster tool for an operations team that runs support and operations (CS, ACC, NDR, Retention, Order Support) for D2C brands. A manager can plan, generate, check, edit and publish a monthly roster across pods, brands and processes, and handle late changes like leave without rebuilding the month.
 
-**Live demo:** `<add Vercel URL>` (pre-loaded with a 36-person demo company; January 2027 is the demo month)
+**Live demo:** https://smart-roster-amber.vercel.app (pre-loaded with a 36-person demo company; January 2027 is the demo month)
 
 ![Roster grid](docs/screenshots/2-roster-company.png)
 
@@ -28,9 +28,9 @@ About 80% of brands are handled by one person, and many processes run 7 days a w
 | Readiness check | Counts required vs available person-days per process and week before generating. Flags 7-day single-person brands, understaffed processes and uncovered leave, with expected gap days and ranked backup candidates |
 | Generator | Deterministic greedy placement of weekly offs (most constrained people first) plus a repair pass. Rosters backups as cover on the primary's off days. Never fakes coverage |
 | Validator | 12 rules: 6 hard (coverage, availability, max consecutive days, weekly off, cover load, cover on a day off), 5 soft (preference, Sunday fairness, backup overuse, borrowed cover, idle day), 1 info (comp-off earned) |
-| Five views | Company grid, pod, brand and process coverage heatmaps, employee calendar with stats |
+| Five views | Company grid with work and rest totals per person, pod, brand and process coverage heatmaps, employee calendar with stats |
 | Manual edits | Click a cell, change the state or add a cover duty, see new and resolved issues before saving. Edits lock the cell so regeneration keeps them. Undo |
-| Change handling | "What if" applies a leave to a copy, lists what breaks, ranked fixes per gap, and an auto-fix limited to the affected week. Approved leave can be cancelled later, which puts the days back and repairs that week |
+| Change handling | "What if" applies a leave to a copy, offers one-click examples picked from the data (sole owner out with and without a backup, one of a team out, a busy backup out for a week), lists what breaks, ranked fixes per gap, and an auto-fix limited to the affected week. Approved leave can be cancelled later, which puts the days back and repairs that week |
 | AI explanations | Plain-language explanation of any conflict or risk, built only from facts the engine computed. Works without an API key using a template |
 | Publish flow | Draft and published versions, publish blocked by errors unless accepted with a note, changes after publish flagged for republishing |
 | Audit trail | Every generate, edit, fix, leave approval and publish logged with errors before and after |

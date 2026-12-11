@@ -49,7 +49,7 @@ export function PeopleTab({ people, pods }: { people: PersonRow[]; pods: Pod[] }
           </thead>
           <tbody className="divide-y divide-neutral-100">
             {people.map((p) => (
-              <tr key={p.id} className={p.active ? "" : "opacity-50"}>
+              <tr key={p.id} className={p.active ? "group" : "group opacity-50"}>
                 <td className="px-5 py-2">
                   <div className="font-medium">
                     {p.name} {p.isLead && <Badge tone="gray">Lead</Badge>} {!p.active && <Badge tone="gray">Inactive</Badge>}
@@ -63,7 +63,7 @@ export function PeopleTab({ people, pods }: { people: PersonRow[]; pods: Pod[] }
                   {p.weeklyOffsPerWeek} off/wk · max {p.maxConsecutiveWorkDays} in a row
                 </td>
                 <td className="text-xs">{p.preferredOffWeekdays.map((d) => WEEKDAY_SHORT[d]).join(", ") || <span className="text-neutral-400">None</span>}</td>
-                <td className="px-5 text-right">
+                <td className="whitespace-nowrap px-5 text-right opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
                   <Button size="xs" variant="ghost" onClick={() => setEditing(p)} aria-label="Edit">
                     <Pencil className="size-3.5" />
                   </Button>

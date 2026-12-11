@@ -87,7 +87,7 @@ export function BrandsTab({ brands, people }: { brands: BrandRow[]; people: Pers
             <table className="w-full text-[13px]">
               <tbody className="divide-y divide-neutral-100">
                 {b.processes.map((p) => (
-                  <tr key={p.id} className={p.active ? "" : "opacity-50"}>
+                  <tr key={p.id} className={p.active ? "group" : "group opacity-50"}>
                     <td className="w-40 px-5 py-2 font-medium">{p.name}</td>
                     <td className="w-48 text-neutral-600">{calendarLabel(p)}</td>
                     <td className="w-24 text-neutral-600">needs {p.minStaff}</td>
@@ -105,7 +105,7 @@ export function BrandsTab({ brands, people }: { brands: BrandRow[]; people: Pers
                         </span>
                       ))}
                     </td>
-                    <td className="w-28 whitespace-nowrap px-5 text-right">
+                    <td className="w-28 whitespace-nowrap px-5 text-right opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
                       <Button size="xs" variant="ghost" onClick={() => setProc({ ...p })} aria-label="Edit process">
                         <Pencil className="size-3.5" />
                       </Button>

@@ -63,6 +63,18 @@ export function SimulateDrawer({
     setResult(simulate(m.input, m.list, { kind: "LEAVE", employeeId, startDate: start, endDate: end, leaveType: type }));
   };
 
+  // Ready-made examples picked from the data, so a reviewer can try the hard cases in one click.
+  const scenarios = useMemo(() => buildScenarios(m), [m]);
+  const runScenario = (sc: Scenario) => {
+    setLeaveId(undefined);
+    setEmployeeId(sc.employeeId);
+    setStart(sc.start);
+    setEnd(sc.end);
+    setType("PLANNED");
+    setChosen({});
+    setResult(simulate(m.input, m.list, { kind: "LEAVE", employeeId: sc.employeeId, startDate: sc.start, endDate: sc.end, leaveType: "PLANNED" }));
+  };
+
   const chosenChanges: EntryChange[] = useMemo(() => {
     if (!result) return [];
     return Object.entries(chosen).flatMap(([issueId, fixId]) => result.suggestions[issueId]?.find((s) => s.id === fixId)?.changes ?? []);
@@ -137,6 +149,27 @@ export function SimulateDrawer({
                   <div className="text-neutral-500">
                     {formatDateList([l.startDate, l.endDate].filter((d, i, a) => a.indexOf(d) === i))} · {l.type.toLowerCase().replace("_", "-")}
                   </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {scenarios.length > 0 && (
+          <div>
+            <div className="mb-1.5 text-xs text-neutral-500">Try an example</div>
+            <div className="grid grid-cols-2 gap-2">
+              {scenarios.map((sc) => (
+                <button
+                  key={sc.title}
+                  onClick={() => runScenario(sc)}
+                  className={cn(
+                    "rounded-xl border px-3 py-2.5 text-left transition hover:bg-neutral-50",
+                    !leaveId && employeeId === sc.employeeId && start === sc.start ? "border-neutral-900" : "border-neutral-200",
+                  )}
+                >
+                  <div className="text-[13px] font-medium text-neutral-900">{sc.title}</div>
+                  <div className="mt-0.5 text-xs text-neutral-500">{sc.detail}</div>
                 </button>
               ))}
             </div>
@@ -291,4 +324,46 @@ function Box({ label, value, bad, good }: { label: string; value: number; bad?: 
       <div className="text-[11px] text-neutral-500">{label}</div>
     </div>
   );
+}
+
+interface Scenario {
+  title: string;
+  detail: string;
+  employeeId: string;
+  start: string;
+  end: string;
+}
+
+/** Finds the interesting cases in whatever data is loaded: a sole owner with and without a backup, a team member, a busy backup. */
+function buildScenarios(m: ReturnType<typeof useRoster>): Scenario[] {
+  const { ctx, entries } = m;
+  const days = ctx.days;
+  const name = (id: string) => ctx.employee.get(id)?.name.split(" ")[0] ?? id;
+  const brandOf = (pid: string) => ctx.brand.get(ctx.process.get(pid)!.brandId)!.name;
+  const working = (id: string, d: string) => entries.get(`${id}|${d}`)?.state === "WORKING";
+  // First day from mid-month on where the person is working, so the example always changes something.
+  const dayFor = (id: string) => days.slice(11).find((d) => working(id, d)) ?? days[11];
+  const fmt = (a: string, b: string) => formatDateList(days.slice(days.indexOf(a), days.indexOf(b) + 1));
+  const out: Scenario[] = [];
+  const used = new Set<string>();
+  const push = (title: string, id: string, len: number, why: string) => {
+    if (!id || used.has(id)) return;
+    used.add(id);
+    const start = dayFor(id);
+    const end = days[Math.min(days.indexOf(start) + len - 1, days.length - 1)];
+    out.push({ title, detail: `${name(id)}, ${fmt(start, end)}: ${why}`, employeeId: id, start, end });
+  };
+
+  const sevenDay = ctx.processes.filter((p) => p.operatingWeekdays.length === 7 && (ctx.primariesOf.get(p.id) ?? []).length === 1);
+  const noBackup = sevenDay.find((p) => (ctx.backupsOf.get(p.id) ?? []).length === 0);
+  if (noBackup) push("Sole owner, no backup", ctx.primariesOf.get(noBackup.id)![0], 1, `only person on ${brandOf(noBackup.id)}`);
+  const withBackup = sevenDay.find((p) => (ctx.backupsOf.get(p.id) ?? []).length > 0);
+  if (withBackup) push("Sole owner, has a backup", ctx.primariesOf.get(withBackup.id)![0], 1, `${brandOf(withBackup.id)} has a backup`);
+  const team = ctx.processes.find((p) => (ctx.primariesOf.get(p.id) ?? []).length >= 2);
+  if (team) push("One of a team is out", ctx.primariesOf.get(team.id)![0], 2, `can ${brandOf(team.id)} absorb it?`);
+  const coverDays = new Map<string, number>();
+  for (const e of m.list) if (e.covers.length) coverDays.set(e.employeeId, (coverDays.get(e.employeeId) ?? 0) + 1);
+  const busiest = [...coverDays.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (busiest) push("A backup is out for a week", busiest, 5, "who covers the cover?");
+  return out;
 }

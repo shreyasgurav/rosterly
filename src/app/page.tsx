@@ -6,7 +6,6 @@ import {
   buildContext,
   checkFeasibility,
   completeEntries,
-  formatDay,
   formatMonth,
   summarize,
   toEntryMap,
@@ -82,28 +81,6 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         </Card>
 
         <div className="space-y-6">
-          {gaps.length > 0 && (
-            <Card>
-              <CardHeader
-                title="Uncovered days"
-                actions={
-                  <Link href={`/roster?month=${month}`} className="text-[13px] text-neutral-500 hover:text-neutral-900">
-                    Review
-                  </Link>
-                }
-              />
-              <ul className="divide-y divide-neutral-100 border-t border-neutral-100 text-[13px]">
-                {gaps.slice(0, 6).map((g) => (
-                  <li key={g.id} className="flex items-center justify-between gap-2 px-5 py-2.5">
-                    <span className="truncate text-neutral-900">{ctx.brand.get(g.brandId!)?.name}</span>
-                    <span className="shrink-0 tabular-nums text-neutral-500">{formatDay(g.date!)}</span>
-                  </li>
-                ))}
-                {gaps.length > 6 && <li className="px-5 py-2.5 text-neutral-400">and {gaps.length - 6} more</li>}
-              </ul>
-            </Card>
-          )}
-
           <Card>
             <CardHeader title="Pods" />
             <ul className="divide-y divide-neutral-100 border-t border-neutral-100">

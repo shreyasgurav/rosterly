@@ -330,7 +330,7 @@ export function RosterWorkspace({ input, roster, leaves }: { input: PlanningInpu
               </Select>
             )}
           </div>
-          <Legend />
+          {view !== "employee" && <Legend />}
         </div>
 
         <div className="flex min-h-0 flex-1">

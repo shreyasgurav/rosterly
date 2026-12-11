@@ -34,6 +34,11 @@ export function StaffGrid({ groups, showGapRow }: { groups: GridGroup[]; showGap
             {ctx.days.map((d) => (
               <DayHeader key={d} date={d} active={focus.date === d} onClick={() => m.setFocus({ date: focus.date === d ? undefined : d })} />
             ))}
+            <th className="border-b border-l border-neutral-100 bg-white px-3 py-1.5 text-right text-[10px] font-normal leading-tight text-neutral-400" title="Days working / days off this month">
+              Work
+              <br />
+              Off
+            </th>
           </tr>
           {showGapRow && (
             <tr>
@@ -54,6 +59,7 @@ export function StaffGrid({ groups, showGapRow }: { groups: GridGroup[]; showGap
                   </th>
                 );
               })}
+              <th className="border-b border-l border-neutral-100 bg-white" />
             </tr>
           )}
         </thead>
@@ -66,7 +72,7 @@ export function StaffGrid({ groups, showGapRow }: { groups: GridGroup[]; showGap
                     {g.label}
                     {g.sublabel && <span className="ml-1.5 font-normal text-neutral-400">{g.sublabel}</span>}
                   </td>
-                  <td className="bg-white" colSpan={ctx.days.length} />
+                  <td className="bg-white" colSpan={ctx.days.length + 1} />
                 </tr>
               )}
               {g.rows.map((r) => (
@@ -150,9 +156,28 @@ const Row = memo(function Row({ row }: { row: GridRow }) {
           </td>
         );
       })}
+      <WorkOff employeeId={emp.id} />
     </tr>
   );
 });
+
+/** Month totals per person, so a manager can see at a glance that nobody is overworked. */
+function WorkOff({ employeeId }: { employeeId: string }) {
+  const { ctx, entries } = useRoster();
+  let work = 0;
+  let off = 0;
+  for (const d of ctx.days) {
+    const st = entries.get(entryKey(employeeId, d))?.state;
+    if (st === "WORKING") work++;
+    else if (st === "WEEKLY_OFF" || st === "NON_OPERATING" || st === "COMP_OFF") off++;
+  }
+  return (
+    <td className="whitespace-nowrap border-l border-neutral-100 px-3 text-right tabular-nums" title={`${work} days working, ${off} rest days (weekly offs, closed days and comp-offs)`}>
+      <span className="text-[12px] text-neutral-900">{work}</span>
+      <span className="text-[11px] text-neutral-400"> / {off}</span>
+    </td>
+  );
+}
 
 export function Legend() {
   const items: [string, string][] = [

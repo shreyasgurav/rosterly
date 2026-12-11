@@ -37,7 +37,7 @@ export function Sidebar({ demoReset }: { demoReset: boolean }) {
     <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col border-r border-neutral-100 bg-white">
       <div className="flex h-16 items-center border-b border-neutral-100 px-5">
         <Link href={`/?month=${month}`} className="text-[17px] font-semibold tracking-tight text-neutral-900">
-          smart roster
+          coverline
         </Link>
       </div>
 

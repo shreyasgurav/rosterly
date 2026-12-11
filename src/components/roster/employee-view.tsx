@@ -81,12 +81,12 @@ export function EmployeeView({ employeeId }: { employeeId: string }) {
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
             <S l="Working days" v={count("WORKING")} />
             <S l="Weekly offs" v={count("WEEKLY_OFF") + count("NON_OPERATING")} />
-            <S l="Leave" v={count("LEAVE")} />
-            <S l="Holidays off" v={count("PUBLIC_HOLIDAY")} />
-            <S l="Cover days" v={coverDays} />
+            {count("LEAVE") > 0 && <S l="Leave" v={count("LEAVE")} />}
+            {count("PUBLIC_HOLIDAY") > 0 && <S l="Holidays off" v={count("PUBLIC_HOLIDAY")} />}
+            {coverDays > 0 && <S l="Cover days" v={coverDays} />}
             <S l="Longest streak" v={`${longest} / ${emp.maxConsecutiveWorkDays}`} bad={longest > emp.maxConsecutiveWorkDays} />
-            <S l="Comp-offs earned" v={compEarned} />
-            <S l="Comp-offs taken" v={count("COMP_OFF")} />
+            {compEarned > 0 && <S l="Comp-offs earned" v={compEarned} />}
+            {count("COMP_OFF") > 0 && <S l="Comp-offs taken" v={count("COMP_OFF")} />}
           </div>
           <div className="mt-3 text-xs text-neutral-600">
             Prefers off:{" "}

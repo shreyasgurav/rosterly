@@ -1,4 +1,4 @@
-// Smart Roster data model.
+// Coverline data model.
 // Everything a manager configures (pods, people, brands, processes, calendars,
 // assignments, holidays, leave, date rules) is data, so nothing needs a code change.
 // Issues are NOT stored: they are recomputed from the roster every time.
